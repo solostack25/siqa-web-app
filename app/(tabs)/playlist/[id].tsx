@@ -144,6 +144,7 @@ function PlaylistScreen() {
                       <Icon name={pl.visibility === 'public' ? 'globe-outline' : 'lock-closed-outline'} size={14} color={c.ink2} />
                       <Text style={[type.micro, { color: c.ink2, letterSpacing: 0.4 }]}>
                         {pl.visibility === 'public' ? 'PUBLIC' : 'PRIVATE'} PLAYLIST · {items.length} VIDEO{items.length === 1 ? '' : 'S'}
+                        {totalLength(items) ? ` · ${totalLength(items)}` : ''}
                       </Text>
                     </View>
                     <Text style={[type.title1, { color: c.ink }]}>{pl.title}</Text>
@@ -196,3 +197,13 @@ function PlaylistScreen() {
 }
 
 export default focusedOnly(PlaylistScreen);
+
+/** Spotify-style total: "4 HR 32 MIN", "47 MIN". Videos without a length are skipped. */
+function totalLength(items: any[]): string {
+  const secs = items.reduce((t, it) => t + (Number(it?.duration_secs) || 0), 0);
+  if (secs < 60) return '';
+  const h = Math.floor(secs / 3600);
+  const m = Math.round((secs % 3600) / 60);
+  if (!h) return `${m} MIN`;
+  return m ? `${h} HR ${m} MIN` : `${h} HR`;
+}
