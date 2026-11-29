@@ -22,6 +22,7 @@ struct SalahPayload: Codable {
   let v: Int
   let loc: String?
   let items: [SalahItem]
+  let done: [String: [String]]?   // prayer day -> prayers checked off in the Salah Tracker
 }
 
 func loadPayload() -> SalahPayload? {
@@ -36,6 +37,7 @@ struct SalahEntry: TimelineEntry {
   let day: [SalahItem]      // the five prayers of the next prayer's day
   let location: String?
   let isTomorrow: Bool
+  var prayed: Set<String> = []  // prayer keys checked off for `day`
 }
 
 func entry(at date: Date, payload: SalahPayload?) -> SalahEntry {
@@ -44,7 +46,8 @@ func entry(at date: Date, payload: SalahPayload?) -> SalahEntry {
   }
   let day = p.items.filter { $0.d == next.d }
   let tomorrow = !Calendar.current.isDate(next.date, inSameDayAs: date)
-  return SalahEntry(date: date, next: next, day: day, location: p.loc, isTomorrow: tomorrow)
+  let prayed = Set(p.done?[next.d] ?? [])
+  return SalahEntry(date: date, next: next, day: day, location: p.loc, isTomorrow: tomorrow, prayed: prayed)
 }
 
 // MARK: - Timeline
@@ -56,7 +59,7 @@ struct SalahProvider: TimelineProvider {
     let day = names.enumerated().map { i, n in
       SalahItem(d: "", k: n.lowercased(), n: n, t: now.addingTimeInterval(Double(i + 1) * 3 * 3600).timeIntervalSince1970)
     }
-    return SalahEntry(date: now, next: day[1], day: day, location: "Houston, TX", isTomorrow: false)
+    return SalahEntry(date: now, next: day[1], day: day, location: "Houston, TX", isTomorrow: false, prayed: ["fajr"])
   }
 
   func getSnapshot(in context: Context, completion: @escaping (SalahEntry) -> Void) {
@@ -150,10 +153,14 @@ struct DayList: View {
     VStack(spacing: 3) {
       ForEach(entry.day, id: \.self) { item in
         let isNext = item == entry.next
-        HStack {
+        let isPrayed = entry.prayed.contains(item.k)
+        HStack(spacing: 5) {
+          Image(systemName: isPrayed ? "checkmark.circle.fill" : "circle")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(isNext ? Color.siqaNavy : (isPrayed ? Color.siqaGold : Color.siqaText2.opacity(0.5)))
           Text(item.n)
             .font(.system(size: 13, weight: isNext ? .bold : .medium))
-          Spacer()
+          Spacer(minLength: 4)
           Text(item.date, style: .time)
             .font(.system(size: 13, weight: isNext ? .bold : .regular).monospacedDigit())
         }

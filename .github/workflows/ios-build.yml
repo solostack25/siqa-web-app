@@ -76,6 +76,18 @@ jobs:
           TEAM_ID=$(printf '%s' "$APPLE_TEAM_ID" | tr -d '[:space:]')
           KEY_ID=$(printf '%s' "$ASC_API_KEY_ID" | tr -d '[:space:]')
           ISSUER_ID=$(printf '%s' "$ASC_API_ISSUER_ID" | tr -d '[:space:]')
+          # Key ID and Issuer ID aren't secret (only the .p8 is). If the secrets
+          # hold something else (e.g. the .p8 pasted into the Key ID), fall back
+          # to the team key "[Expo] EAS Submit" shown in App Store Connect.
+          if ! printf '%s' "$KEY_ID" | grep -Eq '^[A-Z0-9]{10}$'; then
+            echo "::warning::ASC_API_KEY_ID isn't a 10-character Key ID; using 6XN994KQDH."
+            KEY_ID=6XN994KQDH
+          fi
+          if ! printf '%s' "$ISSUER_ID" | grep -Eqi '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+            echo "::warning::ASC_API_ISSUER_ID isn't a valid Issuer ID; using the team's."
+            ISSUER_ID=4b8f872e-c47f-4ec4-9b8f-6b653b83c96e
+          fi
+          if ! printf '%s' "$TEAM_ID" | grep -Eq '^[A-Z0-9]{10}$'; then TEAM_ID=3RL783U8WH; fi
           if [ -n "$TEAM_ID" ]; then echo "EXPO_APPLE_TEAM_ID=$TEAM_ID" >> "$GITHUB_ENV"; fi
           if [ -n "$ASC_API_KEY_P8" ] && [ -n "$KEY_ID" ] && [ -n "$ISSUER_ID" ]; then
             printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc_key.p8"

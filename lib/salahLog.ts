@@ -51,6 +51,15 @@ async function load() {
   emit();
 }
 
+/** Current log (whatever has loaded so far). */
+export function getSalahLog(): Log { return cache; }
+
+/** Subscribe to log changes (returns an unsubscribe). */
+export function onSalahLogChange(fn: () => void) {
+  listeners.add(fn);
+  return () => { listeners.delete(fn); };
+}
+
 export function loadSalahLog(force = false) {
   if (force) { loaded = false; loading = null; }
   if (loaded) return Promise.resolve();
