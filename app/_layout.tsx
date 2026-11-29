@@ -20,6 +20,7 @@ import { useFonts } from 'expo-font';
 import { FONT_FILES } from '../lib/ds';
 import { PrayerBanner } from '../components/prayer/PrayerBanner';
 import { usePrayerNotifications } from '../lib/prayerNotifications';
+import { usePrayerWidget } from '../lib/prayerWidget';
 import { registerServiceWorker } from '../lib/webPush';
 
 // Stripe's native module doesn't support web — only import on native platforms.
@@ -226,6 +227,7 @@ function AppContent() {
 
 function PrayerAlerts() {
   usePrayerNotifications();
+  usePrayerWidget();
   return null;
 }
 

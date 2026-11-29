@@ -21,6 +21,12 @@
         "NSPhotoLibraryUsageDescription": "Siqa uses your photo library to upload videos, thumbnails, product photos and profile photos.",
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "Siqa uses your location to show local businesses, organizations and events near you."
+      },
+      "appleTeamId": "3RL783U8WH",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.com.solostack.siqa"
+        ]
       }
     },
     "android": {
@@ -64,7 +70,8 @@
         {
           "color": "#0A0F1C"
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ],
     "experiments": {
       "typedRoutes": true
