@@ -1,3 +1,4 @@
+import { fetchGemsPage, GEM_SELECT, REASON_LABEL, type FeedMode, type FeedReason } from "../../lib/gemsFeed";
 import { askToSignIn, useSignInSheetOpen } from "../../components/SignInSheet";
 import { openDonation } from "../../lib/donateLink";
 import { Redirect } from 'expo-router';
@@ -26,7 +27,7 @@ import {
 } from "react-native";
 import { Video, ResizeMode } from "expo-av";
 import { YouTubeShortEmbed, type YouTubeShortHandle } from "../../components/YouTubeShortEmbed";
-import { useEffect, useRef, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useCallback } from "react";
 import { useFocusEffect, router, useLocalSearchParams } from "expo-router";
 import { supabase } from "../../lib/supabase";
 import { BottomSheet, OptionRow } from "../../components/ui";
@@ -65,8 +66,12 @@ if (Platform.OS !== 'web') {
   });
 }
 
+// For you / Following switch, shared with each Gem's top bar.
+const FeedModeContext = createContext<{ mode: FeedMode; setMode: (m: FeedMode) => void }>({ mode: "for_you", setMode: () => {} });
+
 type VideoItem = {
   id: string;
+  feed_reason?: FeedReason;
   title: string;
   video_url: string;
   thumbnail_url: string | null;
@@ -108,6 +113,33 @@ function formatCount(n: number) {
 }
 
 // Comments: the shared sheet in components/comments (same as the Watch page).
+
+// ─── FOR YOU / FOLLOWING ──────────────────────────────────────
+function FeedSwitch() {
+  const { mode, setMode } = useContext(FeedModeContext);
+  const tab = (m: FeedMode, label: string) => {
+    const on = mode === m;
+    return (
+      <TouchableOpacity
+        key={m}
+        onPress={guardTabSwipe(() => setMode(m))}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        hitSlop={8}
+        style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}
+      >
+        <Text style={{ color: on ? "#ffffff" : "rgba(255,255,255,0.7)", fontSize: 15, fontWeight: on ? "800" : "600", textShadowColor: "rgba(0,0,0,0.5)", textShadowRadius: 6 }}>{label}</Text>
+        <View style={{ height: 2, borderRadius: 2, marginTop: 3, backgroundColor: on ? "#ffffff" : "transparent" }} />
+      </TouchableOpacity>
+    );
+  };
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: "rgba(0,0,0,0.35)", borderRadius: 100, paddingHorizontal: 10 }}>
+      {tab("for_you", "For you")}
+      {tab("following", "Following")}
+    </View>
+  );
+}
 
 // ─── GEM CLIP ─────────────────────────────────────────────────
 function GemClip({
@@ -430,9 +462,7 @@ function GemClip({
           <Text style={styles.gemsArabic}>صِقا</Text>
           <Text style={styles.gemsBrand}>SIQA GEMS</Text>
         </View>
-        <View style={styles.gemsLivePill}>
-          <Text style={styles.gemsLiveText}>Verified reminders</Text>
-        </View>
+        <FeedSwitch />
       </View>
 
       <View style={styles.clipProgressTrack} pointerEvents="none">
@@ -481,7 +511,7 @@ function GemClip({
               ) : null}
             </View>
             <Text style={styles.speakerSub}>
-              {[speaker?.state]
+              {[item.feed_reason === "following" ? null : speaker?.state, item.feed_reason ? REASON_LABEL[item.feed_reason] : null]
                 .filter(Boolean)
                 .join(" · ")}
             </Text>
@@ -639,7 +669,7 @@ function GemsScreenInner() {
   const [activeCommentsEnabled, setActiveCommentsEnabled] = useState(true);
   const [screenFocused, setScreenFocused] = useState(false);
   const signInOpen = useSignInSheetOpen();
-  const [offset, setOffset] = useState(0);
+  const [feedMode, setFeedMode] = useState<FeedMode>("for_you");
   const [loadingMore, setLoadingMore] = useState(false);
   const [allLoaded, setAllLoaded] = useState(false);
 
@@ -707,87 +737,47 @@ function GemsScreenInner() {
 
   const BATCH_SIZE = 20;
 
-  async function loadVideos() {
-    const result = await supabase
-      .from("videos")
-      .select(
-        `
-        id, title, video_url, thumbnail_url, platform, platform_video_id,
-        like_count, comment_count, view_count, topics, comments_enabled,
-        speakers(id, display_name, state, profile_id, avatar_url, is_verified, is_claimed)
-      `,
-      )
-      .eq("is_published", true)
-      .eq("format", "short")
-      // Both YouTube shorts and Gems uploaded in the app (Bunny MP4s).
-      // This used to be YouTube-only, so uploaded Gems never showed here.
-      .not("video_url", "is", null)
-      .range(0, BATCH_SIZE - 1);
-
-    if (result.data) {
-      const shuffled = [...result.data].sort(() => Math.random() - 0.5) as any[];
-      // A shared link (/gems?videoId=…) has to open that exact short, but
-      // the first batch is only 20 videos. If it isn't in there, fetch it
-      // and put it first so shared links always land on the right Gem.
-      if (targetVideoId && !shuffled.some((video: any) => video.id === targetVideoId)) {
-        const { data: target } = await supabase
-          .from("videos")
-          .select(
-            `
-            id, title, video_url, thumbnail_url, platform, platform_video_id,
-            like_count, comment_count, view_count, topics, comments_enabled,
-            speakers(id, display_name, state, profile_id, avatar_url, is_verified, is_claimed)
-          `,
-          )
-          .eq("id", targetVideoId)
-          .eq("is_published", true)
-          .eq("format", "short")
-          .maybeSingle();
-        if (target) shuffled.unshift(target as any);
-      }
-      setVideos(shuffled);
-      setOffset(BATCH_SIZE);
-      setAllLoaded(result.data.length < BATCH_SIZE);
-      const requestedIndex = targetVideoId
-        ? shuffled.findIndex((video: any) => video.id === targetVideoId)
-        : -1;
-      setActiveIndex(requestedIndex >= 0 ? requestedIndex : 0);
-      if (targetVideoId && requestedIndex >= 0) setPendingScrollVideoId(targetVideoId);
+  async function loadVideos(m: FeedMode = feedMode) {
+    setLoading(true);
+    let first = await fetchGemsPage<VideoItem>(m, [], BATCH_SIZE);
+    // A shared link (/gems?videoId=…) has to open that exact Gem: put it first.
+    if (targetVideoId && !first.some((v) => v.id === targetVideoId)) {
+      const { data: target } = await supabase
+        .from("videos")
+        .select(GEM_SELECT)
+        .eq("id", targetVideoId)
+        .eq("is_published", true)
+        .eq("format", "short")
+        .maybeSingle();
+      if (target) first = [target as any, ...first];
     }
+    setVideos(first);
+    setAllLoaded(first.length === 0);
+    const requestedIndex = targetVideoId ? first.findIndex((v) => v.id === targetVideoId) : -1;
+    setActiveIndex(requestedIndex >= 0 ? requestedIndex : 0);
+    if (targetVideoId && requestedIndex >= 0) setPendingScrollVideoId(targetVideoId);
     setLoading(false);
   }
 
   async function loadMoreVideos() {
     if (loadingMore || allLoaded) return;
     setLoadingMore(true);
-
-    const result = await supabase
-      .from("videos")
-      .select(
-        `
-        id, title, video_url, thumbnail_url, platform, platform_video_id,
-        like_count, comment_count, view_count, topics, comments_enabled,
-        speakers(id, display_name, state, profile_id, avatar_url, is_verified, is_claimed)
-      `,
-      )
-      .eq("is_published", true)
-      .eq("format", "short")
-      // Both YouTube shorts and Gems uploaded in the app (Bunny MP4s).
-      // This used to be YouTube-only, so uploaded Gems never showed here.
-      .not("video_url", "is", null)
-      .range(offset, offset + BATCH_SIZE - 1);
-
-    if (result.data && result.data.length > 0) {
-      const shuffled = [...result.data].sort(() => Math.random() - 0.5) as any[];
-      setVideos((prev) => [...prev, ...shuffled]);
-      setOffset((prev) => prev + BATCH_SIZE);
-      if (result.data.length < BATCH_SIZE) setAllLoaded(true);
-    } else {
-      // No more rows — loop back to start for an endless feel
-      setOffset(0);
-      setAllLoaded(false);
-    }
+    // Everything already on screen is left out, so pages never repeat.
+    const next = await fetchGemsPage<VideoItem>(feedMode, videos.map((v) => v.id), BATCH_SIZE);
+    if (next.length) setVideos((prev) => [...prev, ...next]);
+    else setAllLoaded(true);
     setLoadingMore(false);
+  }
+
+  async function changeFeedMode(m: FeedMode) {
+    if (m === feedMode) return;
+    if (m === "following") {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { askToSignIn("see Gems from speakers you follow"); return; }
+    }
+    setFeedMode(m);
+    listRef.current?.scrollToOffset?.({ offset: 0, animated: false });
+    loadVideos(m);
   }
 
   function requireAuth(intent: "comment" | "reaction" | "report" | "save" | "follow" = "comment") {
@@ -855,13 +845,17 @@ function GemsScreenInner() {
 
   if (!shownVideos.length) {
     return (
-      <View style={styles.centered}>
-        <Text style={styles.emptyText}>No gems yet</Text>
+      <View style={[styles.centered, { gap: 14, padding: 24 }]}>
+        <Text style={styles.emptyText}>{feedMode === "following" ? "No Gems from speakers you follow yet" : "No gems yet"}</Text>
+        {feedMode === "following" ? (
+          <Button size="md" variant="light" label="Back to For you" onPress={() => changeFeedMode("for_you")} />
+        ) : null}
       </View>
     );
   }
 
   return (
+    <FeedModeContext.Provider value={{ mode: feedMode, setMode: changeFeedMode }}>
     <View style={[styles.container, Platform.OS === 'web' && { overflow: 'hidden', height: gemHeight }]}>
       <FlatList
         ref={listRef}
@@ -922,6 +916,7 @@ function GemsScreenInner() {
         }}
       />
     </View>
+    </FeedModeContext.Provider>
   );
 }
 

@@ -26,7 +26,7 @@ function randomKey() {
   return 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
 }
 
-function getSessionKey(): Promise<string> {
+export function getSessionKey(): Promise<string> {
   if (!sessionKeyPromise) {
     sessionKeyPromise = (async () => {
       try {
