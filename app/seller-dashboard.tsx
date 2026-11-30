@@ -18,7 +18,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../lib/supabase';
 import { DesktopShell, useIsDesktopWeb } from '../components/DesktopShell';
@@ -96,7 +96,14 @@ function orderStatusLabel(status: string) {
   return ({ pending: 'Awaiting payment', paid: 'To ship', shipped: 'Shipped', completed: 'Completed', cancelled: 'Cancelled' } as Record<string, string>)[status] ?? status;
 }
 
-export default function MyStoreScreen() {
+// My store lives in the Siqa Dashboard (store space). Old /seller-dashboard
+// links forward there, keeping ?edit=1 (opens the store details editor).
+export default function SellerDashboardRoute() {
+  const params = useLocalSearchParams<{ edit?: string }>();
+  return <Redirect href={{ pathname: '/manage', params: { space: 'store', ...(params.edit ? { edit: params.edit } : {}) } } as any} />;
+}
+
+export function MyStoreScreen() {
   const inDashboard = useInDashboard();
   const ds = useDS();
   const { c, shadow } = ds;

@@ -20,7 +20,7 @@ import { EventsSection } from '../components/events/dash/EventsSection';
 import { AdminMasjids } from '../components/dashboard/AdminMasjids';
 import { CreateMasjidSheet } from '../components/masjid/admin/CreateMasjid';
 import { backToSiqa, openOnSiqa } from '../components/dashboard/links';
-import SellerDashboard from './seller-dashboard';
+import { MyStoreScreen as SellerDashboard } from './seller-dashboard';
 import { StudioScreen } from './studio';
 import { SpeakerHome, MoreTools } from '../components/studio/SpeakerHome';
 import { AdminOverview } from '../components/admin/console/Overview';

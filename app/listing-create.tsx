@@ -119,7 +119,7 @@ export default function ListingCreateScreen() {
         .maybeSingle();
       if (!p || p.seller_id !== seller.id) {
         showToast("You can only edit your own products");
-        router.replace('/seller-dashboard' as any);
+        router.replace('/manage?space=store' as any);
         return;
       }
       setTitle(p.title ?? '');
@@ -309,7 +309,7 @@ export default function ListingCreateScreen() {
           ? 'Listing created — it’s live on the Marketplace'
           : 'Listing saved — it goes live once your shop is approved',
     );
-    router.replace('/seller-dashboard' as any);
+    router.replace('/manage?space=store' as any);
   }
 
   // ── Category search ─────────────────────────────────────────────────
@@ -363,7 +363,7 @@ export default function ListingCreateScreen() {
       {/* Photo stage */}
       <View style={{ paddingTop: HEADER_TOP_PADDING - 12, paddingBottom: 26 + 24 }} onLayout={drawer.onStageLayout}>
         <View onLayout={drawer.onHeaderLayout} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10 }}>
-          <IconButton icon="close" label="Close" variant="raised" onPress={() => goBack('/seller-dashboard')} />
+          <IconButton icon="close" label="Close" variant="raised" onPress={() => goBack('/manage?space=store')} />
           <Text style={[T.headline, { color: c.ink }]} accessibilityRole="header">{isEdit ? 'Edit product' : 'New product'}</Text>
           <View style={{ width: 44 }} />
         </View>

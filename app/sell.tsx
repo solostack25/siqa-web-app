@@ -141,7 +141,7 @@ export default function SellScreen() {
     // Free needs no checkout. Leaving Pro = cancel it in Stripe's billing page.
     if (pickedTier === 'free') {
       if (hasPaidPlan(seller)) return manageBilling();
-      return router.replace('/seller-dashboard' as any);
+      return router.replace('/manage?space=store' as any);
     }
     setPlanBusy(true);
     try {
@@ -151,7 +151,7 @@ export default function SellScreen() {
       showToast('Plan updated');
       // The webhook applies the new limit; give it a moment, then refresh.
       setTimeout(load, 2500);
-      if (changingPlan) router.replace('/seller-dashboard' as any);
+      if (changingPlan) router.replace('/manage?space=store' as any);
     } catch (err: any) {
       showToast(err?.message || 'Could not start checkout. Please try again.');
     } finally {
@@ -367,7 +367,7 @@ export default function SellScreen() {
           <TouchableOpacity style={styles.primaryBtn} onPress={() => { setLoading(true); load(); }}>
             <Text style={styles.primaryBtnText}>Refresh</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.linkBtn} onPress={() => router.replace('/seller-dashboard' as any)}>
+          <TouchableOpacity style={styles.linkBtn} onPress={() => router.replace('/manage?space=store' as any)}>
             <Text style={styles.linkBtnText}>Back to my store</Text>
           </TouchableOpacity>
         </View>
@@ -447,7 +447,7 @@ export default function SellScreen() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>You're all set</Text>
           <Text style={styles.cardSub}>"{seller.shop_name}" is ready to sell on Siqa.</Text>
-          <TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/seller-dashboard' as any)}>
+          <TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/manage?space=store' as any)}>
             <Text style={styles.primaryBtnText}>Go to my store</Text>
           </TouchableOpacity>
         </View>
