@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, router } from 'expo-router';
 import { supabase } from '../../../lib/supabase';
+import { useCheckoutOn } from '../../../lib/giving';
 import { useTheme, type AppColors } from '../../../lib/theme';
 import { Glyph } from '../../../components/Glyph';
 import { Theme, HEADER_TOP_PADDING } from '../../../constants/theme';
@@ -112,6 +113,7 @@ function ProductDetailScreen() {
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [pickError, setPickError] = useState(false);
   const [isFavorited, setIsFavorited] = useState(false);
+  const checkoutOn = useCheckoutOn();
   const [favBusy, setFavBusy] = useState(false);
   const [addingToCart, setAddingToCart] = useState(false);
   const [added, setAdded] = useState<AddedItem | null>(null);
@@ -554,7 +556,7 @@ function ProductDetailScreen() {
         </View>
       ) : null}
 
-      {!soldOut && (
+      {!soldOut && checkoutOn !== false && (
         <View style={styles.qtyBlock}>
           <Text style={styles.fieldLabel}>Quantity</Text>
           <View style={{ alignSelf: 'flex-start' }}>
@@ -563,10 +565,21 @@ function ProductDetailScreen() {
         </View>
       )}
 
-      <View style={{ gap: 10, marginTop: 4 }}>
-        <Button label={soldOut ? 'Sold out' : 'Add to cart'} icon={soldOut ? undefined : 'bag-add-outline'} onPress={addToCart} loading={addingToCart} disabled={soldOut} />
-        {!soldOut && <Button label="Buy it now" variant="secondary" onPress={buyNow} />}
-      </View>
+      {checkoutOn === false && !soldOut ? (
+        // Checkout is paused until Siqa's payments are live: say so here,
+        // not after someone signs in and reaches checkout.
+        <View style={{ gap: 10, marginTop: 4 }}>
+          <View style={{ padding: 12, borderRadius: 12, backgroundColor: C.surface2 }}>
+            <Text style={styles.mutedText}>The Shop opens soon. Save this item and we'll have it ready when checkout opens.</Text>
+          </View>
+          <Button label={isFavorited ? 'Saved' : 'Save for later'} icon={isFavorited ? 'heart' : 'heart-outline'} variant="secondary" onPress={toggleFavorite} />
+        </View>
+      ) : (
+        <View style={{ gap: 10, marginTop: 4 }}>
+          <Button label={soldOut ? 'Sold out' : 'Add to cart'} icon={soldOut ? undefined : 'bag-add-outline'} onPress={addToCart} loading={addingToCart} disabled={soldOut} />
+          {!soldOut && <Button label="Buy it now" variant="secondary" onPress={buyNow} />}
+        </View>
+      )}
 
       {/* Item details */}
       <TouchableOpacity style={styles.accordionHead} onPress={() => setOpen(o => ({ ...o, details: !o.details }))}>

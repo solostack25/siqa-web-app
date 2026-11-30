@@ -15,6 +15,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
 import { supabase } from '../../../lib/supabase';
 import { openDonation, donateLabel, DONATE_IN_BROWSER } from '../../../lib/donateLink';
+import { givingState, externalGivingLabel, useStripeDonationsOn, GIVING_MESSAGE } from '../../../lib/giving';
 import { shareLink, getSeedShareUrl } from '../../../lib/share';
 import { useTheme, type AppColors } from '../../../lib/theme';
 import { DesktopShell } from '../../../components/DesktopShell';
@@ -79,6 +80,7 @@ type SeedDetail = {
     state: string | null;
     profile_id: string | null;
     stripe_onboarded?: boolean | null;
+    tax_exempt_status?: string | null;
     payment_method_type?: string | null;
     payment_method_url?: string | null;
     payment_method_label?: string | null;
@@ -110,6 +112,7 @@ function SeedDetailScreen() {
   const styles = useMemo(() => makeStyles(C, wide), [C, wide]);
 
   const [seed, setSeed] = useState<SeedDetail | null>(null);
+  const stripeOn = useStripeDonationsOn();
   const [donations, setDonations] = useState<Donation[]>([]);
   const [endorsements, setEndorsements] = useState<SeedEndorsement[]>([]);
   const [reviews, setReviews] = useState<PublicReview[]>([]);
@@ -142,7 +145,7 @@ function SeedDetailScreen() {
           id, title, subtitle, story, description, goal_amount, raised_amount, donor_count,
           end_date, cause_category, cover_image_url, image_url, video_url, bunny_video_url, media_url,
           zakat_eligible, sadaqah_jariyah, is_emergency, org_id, speaker_id, status, allow_reviews,
-          organizations ( id, org_name, is_verified, logo_url, city, state, profile_id, stripe_onboarded,
+          organizations ( id, org_name, is_verified, logo_url, city, state, profile_id, stripe_onboarded, tax_exempt_status,
                           payment_method_type, payment_method_url, payment_method_label )
         `)
         .eq('id', seedId)
@@ -212,6 +215,12 @@ function SeedDetailScreen() {
     const url = myEndorsement?.status === 'endorsed' ? `${base}?via=${myEndorsement.speaker_id}` : base;
     shareLink({ url, title: seed.title, text: seed.subtitle || undefined });
   }
+
+  // Say up front when giving isn't open yet, instead of on the donate screen.
+  const giving = givingState(seed?.organizations, stripeOn);
+  const canGive = giving !== 'soon' && giving !== 'closed';
+  const externalLabel = externalGivingLabel(seed?.organizations);
+  const giveLabel = (base: string) => (externalLabel && !DONATE_IN_BROWSER ? externalLabel : donateLabel(base));
 
   function goToDonate() {
     if (!seed) return;
@@ -294,9 +303,11 @@ function SeedDetailScreen() {
         <Text style={styles.stat}><Text style={styles.statNum}>{reviews.length}</Text> reviews</Text>
         <Text style={styles.stat}><Text style={styles.statNum}>{endorsed.length}</Text> endorsements</Text>
       </View>
-      {isLive ? (
+      {isLive && !canGive ? (
+        <View style={styles.notice}><Text style={styles.muted}>{GIVING_MESSAGE[giving as 'soon' | 'closed']}</Text></View>
+      ) : isLive ? (
         <>
-          <PrimaryButton label={donateLabel('Donate now')} onPress={goToDonate} />
+          <PrimaryButton label={giveLabel('Donate now')} onPress={goToDonate} />
           {DONATE_IN_BROWSER && (
             <Text style={[styles.muted, { textAlign: 'center', fontSize: 12 }]}>Opens in Safari to complete your donation securely.</Text>
           )}
@@ -546,13 +557,13 @@ function SeedDetailScreen() {
 
         {/* Phones: donate stays one tap away. A sibling of the ScrollView
             (not position:fixed), which is what broke earlier versions on web. */}
-        {!wide && isLive && (
+        {!wide && isLive && canGive && (
           <View style={styles.bottomBar}>
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle}>{money(seed.raised_amount)} <Text style={styles.muted}>of {money(seed.goal_amount)}</Text></Text>
               <View style={{ marginTop: 6 }}><ProgressBar pct={pct} height={6} /></View>
             </View>
-            <PrimaryButton label={donateLabel()} onPress={goToDonate} style={{ minWidth: 120 }} />
+            <PrimaryButton label={giveLabel('Donate')} onPress={goToDonate} style={{ minWidth: 120 }} />
           </View>
         )}
 
