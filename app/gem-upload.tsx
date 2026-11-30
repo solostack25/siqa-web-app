@@ -194,7 +194,11 @@ function GemUploadScreenContent() {
   const [video, setVideo] = useState<PickedVideo | null>(null);
   const [thumbnail, setThumbnail] = useState<PickedImage | null>(null);
   const [caption, setCaption] = useState('');
-  const [selectedTopics, setSelectedTopics] = useState<string[]>(['Fundraising']);
+  // No topic picked by default: a pre-picked topic ended up on nearly every Gem.
+  const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
+  // Optional details (series, topics, who can see, Plant a Seed) sit behind
+  // "More options" so the form is just the video and a caption.
+  const [moreOpen, setMoreOpen] = useState(false);
   const [plantSeed, setPlantSeed] = useState(false);
   const [fundraiserId, setFundraiserId] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'followers'>('public');
@@ -389,6 +393,14 @@ function GemUploadScreenContent() {
     restoreDraft();
   }, []);
 
+  const extrasSummary = [
+    seriesId ? 'Series' : null,
+    selectedTopics.length ? `${selectedTopics.length} topic${selectedTopics.length === 1 ? '' : 's'}` : null,
+    visibility === 'followers' ? 'Followers only' : null,
+    plantSeed ? 'Seed button' : null,
+  ].filter(Boolean).join(' · ');
+  // A restored draft that uses any of them opens More options once.
+  useEffect(() => { if (draftLoaded && extrasSummary) setMoreOpen(true); }, [draftLoaded]);
   useEffect(() => {
     if (!draftLoaded || uploading || success) return;
     const timeout = setTimeout(() => saveDraft(false), 700);
@@ -516,7 +528,7 @@ function GemUploadScreenContent() {
       if (raw) {
         const draft = JSON.parse(raw) as DraftPayload;
         setCaption(draft.caption || '');
-        setSelectedTopics(draft.selectedTopics?.length ? draft.selectedTopics : ['Fundraising']);
+        setSelectedTopics(draft.selectedTopics?.length ? draft.selectedTopics : []);
         setPlantSeed(Boolean(draft.plantSeed));
         setFundraiserId(draft.fundraiserId || '');
         setVisibility(draft.visibility || 'public');
@@ -565,7 +577,7 @@ function GemUploadScreenContent() {
         onPress: async () => {
           await AsyncStorage.removeItem(DRAFT_KEY);
           setCaption('');
-          setSelectedTopics(['Fundraising']);
+          setSelectedTopics([]);
           setPlantSeed(false);
           setFundraiserId('');
           setVisibility('public');
@@ -1299,6 +1311,23 @@ function GemUploadScreenContent() {
               <Text style={styles.dtSection}>Details</Text>
               {progressBox}
               {captionCard}
+              {thumbnailCard}
+              {speakerCard}
+              <TouchableOpacity
+                style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}
+                onPress={() => setMoreOpen((o) => !o)}
+                disabled={uploading}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: moreOpen }}
+              >
+                <Icon name={moreOpen ? 'chevron-up' : 'options-outline'} size={18} color={C.text2} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.label}>More options</Text>
+                  {!moreOpen ? <Text style={styles.visSub}>{extrasSummary || 'Series, topics, who can see, Plant a Seed'}</Text> : null}
+                </View>
+              </TouchableOpacity>
+              {moreOpen ? (
+                <>
               <View style={styles.card}>
                 <SeriesPicker
                   series={seriesList}
@@ -1314,10 +1343,11 @@ function GemUploadScreenContent() {
                   orgNames={orgNames}
                 />
               </View>
-              {thumbnailCard}
-              {speakerCard}
-              {topicsCard}
-              {seedCard}
+                  {topicsCard}
+                  {visibilityCard}
+                  {seedCard}
+                </>
+              ) : null}
             </ScrollView>
 
             <ScrollView style={styles.dtRight} contentContainerStyle={styles.dtRightContent}>
@@ -1363,7 +1393,6 @@ function GemUploadScreenContent() {
                   </View>
                 </View>
               ) : null}
-              {visibilityCard}
               {formatCard}
             </ScrollView>
           </View>
@@ -1548,6 +1577,26 @@ function GemUploadScreenContent() {
                   <Chip label="Use file name" onPress={() => setCaption(fileTitle)} disabled={uploading} />
                 ) : null}
               </View>
+            </View>
+
+            <View style={{ height: 1, backgroundColor: c.line, marginHorizontal: space[5], marginTop: 14 }} />
+
+            <View style={{ paddingHorizontal: space[5] }}>
+              {isAdmin ? (
+                <ListRow icon="person-outline" label="Posting as" value={speakerName} onPress={() => setSheet('speaker')} disabled={uploading} />
+              ) : null}
+              {postOrgs.length ? (
+                <ListRow icon="business-outline" label="Post under" value={postOrgName ?? 'My channel'} onPress={() => setSheet('owner')} disabled={uploading} />
+              ) : null}
+              <ListRow
+                icon={moreOpen ? 'chevron-up' : 'options-outline'}
+                label="More options"
+                value={moreOpen ? undefined : extrasSummary || 'Series, topics, who can see, Seed'}
+                onPress={() => { setMoreOpen((o) => !o); if (!moreOpen) setSheetOpen(true); }}
+                disabled={uploading}
+                last={!moreOpen}
+              />
+              {moreOpen ? (<>
               <View style={{ paddingVertical: 8 }}>
                 <SeriesPicker
                   series={seriesList}
@@ -1563,17 +1612,6 @@ function GemUploadScreenContent() {
                   orgNames={orgNames}
                 />
               </View>
-            </View>
-
-            <View style={{ height: 1, backgroundColor: c.line, marginHorizontal: space[5], marginTop: 14 }} />
-
-            <View style={{ paddingHorizontal: space[5] }}>
-              {isAdmin ? (
-                <ListRow icon="person-outline" label="Posting as" value={speakerName} onPress={() => setSheet('speaker')} disabled={uploading} />
-              ) : null}
-              {postOrgs.length ? (
-                <ListRow icon="business-outline" label="Post under" value={postOrgName ?? 'My channel'} onPress={() => setSheet('owner')} disabled={uploading} />
-              ) : null}
               <ListRow icon="pricetag-outline" label="Topics" value={selectedTopics.join(', ') || 'None'} onPress={() => setSheet('topics')} disabled={uploading} />
               <ListRow icon="eye-outline" label="Who can see" value={visibility === 'public' ? 'Everyone' : 'Followers'} onPress={() => setSheet('visibility')} disabled={uploading} />
               <ListRow
@@ -1611,6 +1649,7 @@ function GemUploadScreenContent() {
                   <Icon name="chevron-forward" size={16} color={c.ink3} />
                 </Pressable>
               ) : null}
+              </>) : null}
             </View>
 
           </ScrollView>
