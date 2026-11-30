@@ -78,10 +78,10 @@ jobs:
           ISSUER_ID=$(printf '%s' "$ASC_API_ISSUER_ID" | tr -d '[:space:]')
           # Key ID and Issuer ID aren't secret (only the .p8 is). If the secrets
           # hold something else (e.g. the .p8 pasted into the Key ID), fall back
-          # to the team key "[Expo] EAS Submit" shown in App Store Connect.
+          # to the team key "Expo Buils" (4R7854V9RL) shown in App Store Connect.
           if ! printf '%s' "$KEY_ID" | grep -Eq '^[A-Z0-9]{10}$'; then
-            echo "::warning::ASC_API_KEY_ID isn't a 10-character Key ID; using 6XN994KQDH."
-            KEY_ID=6XN994KQDH
+            echo "::warning::ASC_API_KEY_ID isn't a 10-character Key ID; using 4R7854V9RL."
+            KEY_ID=4R7854V9RL
           fi
           if ! printf '%s' "$ISSUER_ID" | grep -Eqi '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
             echo "::warning::ASC_API_ISSUER_ID isn't a valid Issuer ID; using the team's."
