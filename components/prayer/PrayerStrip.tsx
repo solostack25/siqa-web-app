@@ -26,8 +26,8 @@ export function PrayerStrip({ pad = space[4] }: { pad?: number }) {
           paddingHorizontal: space[4], paddingVertical: space[3], opacity: pressed ? 0.8 : 1,
         }, shadow('hairline')]}
       >
-        <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: c.goldTint, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="moon-outline" size={18} color={c.goldInk} />
+        <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: c.brandTint, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="moon-outline" size={18} color={c.brand} />
         </View>
         {next ? (
           <View style={{ flex: 1 }}>
@@ -42,7 +42,7 @@ export function PrayerStrip({ pad = space[4] }: { pad?: number }) {
             <Text style={[type.caption, { color: c.ink2 }]}>Set your location to see today’s times</Text>
           </View>
         )}
-        {next ? <Text style={[type.subhead, font(700, 'display'), { color: c.goldInk }]}>in {formatCountdown(+next.at - +now)}</Text> : null}
+        {next ? <Text style={[type.subhead, font(700, 'display'), { color: c.brand }]}>in {formatCountdown(+next.at - +now)}</Text> : null}
         <Icon name="chevron-forward" size={17} color={c.ink3} />
       </Pressable>
     </View>

@@ -341,7 +341,7 @@ function HomeScreenInner() {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator color={C.gold} size="large" />
+        <ActivityIndicator color={C.accent} size="large" />
       </View>
     );
   }
@@ -362,7 +362,7 @@ function HomeScreenInner() {
             setRefreshing(true);
             loadAll();
           }}
-          tintColor={C.gold}
+          tintColor={C.accent}
         />
       }
       onEndReached={loadMore}
@@ -454,7 +454,7 @@ function HomeScreenInner() {
           {isForYou && shorts.length > 0 ? (
             <View style={styles.shortsSection}>
               <View style={styles.shortsLabelRow}>
-                <GemIcon size={19} color={C.gold} />
+                <GemIcon size={19} color={C.accent} />
                 <Text style={styles.shortsLabel}>Gems</Text>
               </View>
               <FlatList
@@ -527,7 +527,7 @@ function HomeScreenInner() {
         )
       }
       ListFooterComponent={
-        loadingMore ? <ActivityIndicator color={C.gold} style={{ marginVertical: Theme.spacing.xl }} /> : null
+        loadingMore ? <ActivityIndicator color={C.accent} style={{ marginVertical: Theme.spacing.xl }} /> : null
       }
     />
   );
@@ -546,7 +546,7 @@ function makeStyles(C: AppColors) {
       paddingTop: Platform.OS === "web" ? Theme.spacing.lg : 60,
       paddingBottom: Theme.spacing.md,
     },
-    logo: { fontSize: 28, color: C.gold },
+    logo: { fontSize: 28, color: C.accent },
     logoSub: { fontSize: 9, color: C.text3, letterSpacing: 3, marginTop: -4 },
     authBtn: {
       paddingHorizontal: Theme.spacing.md,
@@ -557,7 +557,7 @@ function makeStyles(C: AppColors) {
       backgroundColor: C.surface,
     },
     authBtnText: { fontSize: Theme.fontSize.sm, color: C.text2 },
-    authBtnTextActive: { color: C.gold },
+    authBtnTextActive: { color: C.accent },
 
     searchWrap: {
       flexDirection: "row",

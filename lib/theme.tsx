@@ -1,12 +1,34 @@
 export let currentIsDark = true;
+/** The color theme in use, for code outside React (dsStatic, StyleSheet factories). */
+export let currentThemeId: ThemeId = DEFAULT_THEME;
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { useColorScheme, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { Colors } from '../constants/colors';
+import { THEMES, DEFAULT_THEME, isThemeId, type ThemeId, type SiqaTheme } from './themes';
 
-export const DarkColors = { ...Colors };
+// Brand keys every palette has. Classic values = the original Siqa look.
+const CLASSIC_DARK_BRAND = {
+  /** Active tab, links, the wordmark. Use gold only for giving. */
+  accent: '#D4AC73',
+  accentBg: 'rgba(212,172,115,0.10)',
+  onAccent: '#0A0F1C',
+  hero: '#141C30',
+  mark: '#D4AC73',
+  markText: '#0A0F1C',
+};
+const CLASSIC_LIGHT_BRAND = {
+  accent: '#A8843F',
+  accentBg: 'rgba(168,132,63,0.10)',
+  onAccent: '#111111',
+  hero: '#0A0F1C',
+  mark: '#0A0F1C',
+  markText: '#D4AC73',
+};
+
+export const DarkColors = { ...Colors, ...CLASSIC_DARK_BRAND };
 
 export const LightColors = {
   // Was '#B8860B' (CSS "darkgoldenrod"): very saturated, read as dated.
@@ -44,9 +66,36 @@ export const LightColors = {
   white: '#ffffff',
   black: '#000000',
   transparent: 'transparent',
+  ...CLASSIC_LIGHT_BRAND,
 };
 
 export type AppColors = typeof DarkColors;
+
+/** The older AppColors palette, recolored for a theme. */
+export function themedColors(theme: SiqaTheme, isDark: boolean): AppColors {
+  const base = isDark ? DarkColors : LightColors;
+  if (theme.id === 'classic') return base;
+  const b = isDark ? theme.night : theme.light;
+  const g = isDark ? theme.nightGround : theme.lightGround;
+  const out: AppColors = {
+    ...base,
+    accent: b.brand,
+    accentBg: b.brandTint,
+    onAccent: b.onBrand,
+    hero: b.hero,
+    mark: b.mark,
+    markText: b.markText,
+  };
+  if (g.bg) { out.bg = g.bg; out.bg2 = g.bgSunk ?? g.bg; }
+  if (g.surface) { out.bg3 = g.surface; out.surface = g.surface; }
+  if (g.surfaceSoft) out.surface2 = g.surfaceSoft;
+  if (g.surfaceStrong) out.surface3 = g.surfaceStrong;
+  if (g.ink) { out.text = g.ink; out.ink = g.ink; }
+  if (g.ink2) { out.text2 = g.ink2; out.inkMuted = g.ink2; }
+  if (g.ink3) { out.text3 = g.ink3; out.inkSoft = g.ink3; }
+  if (g.seed) { out.emerald = g.seed; out.emeraldLight = g.seed; out.emeraldBg = g.seedTint ?? out.emeraldBg; out.emeraldSoft = g.seedTint ?? out.emeraldSoft; }
+  return out;
+}
 
 type ThemeMode = 'light' | 'dark' | 'system';
 
@@ -55,6 +104,9 @@ type ThemeContextType = {
   isDark: boolean;
   colors: AppColors;
   setMode: (mode: ThemeMode) => void;
+  /** Color theme (Settings › Appearance › Theme). */
+  themeId: ThemeId;
+  setThemeId: (id: ThemeId) => void;
 };
 
 const ThemeContext = createContext<ThemeContextType>({
@@ -62,15 +114,21 @@ const ThemeContext = createContext<ThemeContextType>({
   isDark: false,
   colors: LightColors,
   setMode: () => {},
+  themeId: DEFAULT_THEME,
+  setThemeId: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [mode, setModeState] = useState<ThemeMode>('light');
+  const [themeId, setThemeIdState] = useState<ThemeId>(DEFAULT_THEME);
 
   useEffect(() => {
     AsyncStorage.getItem('siqa_theme').then(saved => {
       if (saved) setModeState(saved as ThemeMode);
+    });
+    AsyncStorage.getItem('siqa_color_theme').then(saved => {
+      if (isThemeId(saved)) setThemeIdState(saved);
     });
   }, []);
 
@@ -79,13 +137,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.setItem('siqa_theme', newMode);
   }
 
+  function setThemeId(id: ThemeId) {
+    setThemeIdState(id);
+    AsyncStorage.setItem('siqa_color_theme', id);
+  }
+
   const isDark =
     mode === 'dark' ? true :
     mode === 'light' ? false :
     systemScheme === 'dark';
   currentIsDark = isDark;
+  currentThemeId = themeId;
 
-  const colors = isDark ? DarkColors : LightColors;
+  const colors = useMemo(() => themedColors(THEMES[themeId], isDark), [themeId, isDark]);
 
   // The root app/+html.tsx document has no way to know the in-app theme
   // choice at static-render time — it can only guess via the OS-level
@@ -102,7 +166,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [colors.bg]);
 
   return (
-    <ThemeContext.Provider value={{ mode, isDark, colors, setMode }}>
+    <ThemeContext.Provider value={{ mode, isDark, colors, setMode, themeId, setThemeId }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -14,13 +14,13 @@ export function SiqaSeal({ size = 14, bgOverride }: { size?: number; bgOverride?
       borderRadius: size / 2,
       backgroundColor: bgOverride ?? C.bg,
       borderWidth: 1.25,
-      borderColor: C.gold,
+      borderColor: C.accent,
       alignItems: 'center',
       justifyContent: 'center',
     }}>
       <Text style={{
         fontSize: size * 0.62,
-        color: C.gold,
+        color: C.accent,
         lineHeight: size * 0.8,
         textAlign: 'center',
         fontWeight: '700',
@@ -55,7 +55,7 @@ export function SiqaEyebrow({ children, accent }: { children: React.ReactNode; a
   return (
     <Text style={{
       fontSize: 10,
-      color: accent ?? C.gold,
+      color: accent ?? C.accent,
       letterSpacing: 2,
       textTransform: 'uppercase',
       fontWeight: '700',
@@ -70,7 +70,7 @@ export function SiqaWordmark({ size = 26 }: { size?: number }) {
     // a wide container (the desktop sidebar) it used to float right while
     // "SIQA" sat left. Both now line up on the left edge.
     <View style={{ alignItems: 'flex-start' }}>
-      <Text style={{ fontSize: size, color: C.gold, lineHeight: size * 1.1, fontWeight: '700', textAlign: 'left', writingDirection: 'rtl' }}>صِقا</Text>
+      <Text style={{ fontSize: size, color: C.accent, lineHeight: size * 1.1, fontWeight: '700', textAlign: 'left', writingDirection: 'rtl' }}>صِقا</Text>
       <Text style={{ fontSize: size * 0.32, color: C.inkSoft, letterSpacing: size * 0.18, marginTop: size * 0.12, textAlign: 'left' }}>SIQA</Text>
     </View>
   );

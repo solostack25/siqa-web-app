@@ -193,8 +193,8 @@ export function DesktopSidebar() {
               onPress={() => router.push(item.path as any)}
               {...({ dataSet: { hover: 'row' } } as any)}
             >
-              <View style={[styles.iconWrap, isGems && { backgroundColor: active ? C.gold : C.surface2 }]}>
-                {item.icon(isGems ? (active ? C.bg : C.gold) : active ? C.gold : C.text3)}
+              <View style={[styles.iconWrap, isGems && { backgroundColor: active ? C.accent : C.surface2 }]}>
+                {item.icon(isGems ? (active ? C.onAccent : C.accent) : active ? C.accent : C.text3)}
               </View>
               <Text style={[styles.navLabel, active && styles.navLabelActive]}>{item.label}</Text>
             </TouchableOpacity>
@@ -239,7 +239,7 @@ export function DesktopSidebar() {
                   {...({ dataSet: { hover: 'row' } } as any)}
                 >
                   <View style={styles.iconWrap}>
-                    <Icon name={item.icon as any} size={17} color={active ? C.gold : C.text3} />
+                    <Icon name={item.icon as any} size={17} color={active ? C.accent : C.text3} />
                   </View>
                   <Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>{item.label}</Text>
                 </TouchableOpacity>
@@ -273,7 +273,7 @@ function makeStyles(C: any) {
     logoRow: { paddingHorizontal: 12, paddingBottom: 16, paddingTop: 4 },
     catItem: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 8 },
     catLabel: { fontSize: 13, color: C.text2 },
-    siteLabel: { fontSize: 10, fontWeight: '800', color: C.gold, letterSpacing: 2, marginTop: 6 },
+    siteLabel: { fontSize: 10, fontWeight: '800', color: C.accent, letterSpacing: 2, marginTop: 6 },
 
     accountCard: {
       flexDirection: 'row', alignItems: 'center', gap: 10,
@@ -302,7 +302,7 @@ function makeStyles(C: any) {
       paddingHorizontal: 10,
       borderRadius: 10,
     },
-    navItemActive: { backgroundColor: C.goldBg },
+    navItemActive: { backgroundColor: C.accentBg },
     iconWrap: {
       width: 30,
       height: 30,

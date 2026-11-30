@@ -19,6 +19,7 @@ import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../../lib/supabase';
 import { useTheme, type AppColors } from '../../lib/theme';
+import { ThemePicker } from '../../components/ThemePicker';
 import { Theme, HEADER_TOP_PADDING } from '../../constants/theme';
 import { useIsDesktopWeb } from '../../components/DesktopShell';
 import { Icon } from '../../components/Icon';
@@ -773,6 +774,9 @@ function DashboardScreenInner() {
                   </TouchableOpacity>
                 ))}
               </View>
+            </View>
+            <View style={{ padding: 14, paddingTop: 4 }}>
+              <ThemePicker />
             </View>
           </View>
 

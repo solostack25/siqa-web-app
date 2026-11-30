@@ -15,7 +15,8 @@ import { InterTight_600SemiBold, InterTight_700Bold, InterTight_800ExtraBold } f
 // Chai only (its playful sub-brand): Fredoka headings, Space Mono labels.
 import { Fredoka_600SemiBold, Fredoka_700Bold } from '@expo-google-fonts/fredoka';
 import { SpaceMono_700Bold } from '@expo-google-fonts/space-mono';
-import { currentIsDark, useTheme } from './theme';
+import { currentIsDark, currentThemeId, useTheme } from './theme';
+import { THEMES, type ThemeId } from './themes';
 
 // ── Fonts ──────────────────────────────────────────────────────────────
 // Inter for everything you read; Inter Tight (tighter, heavier) for titles
@@ -117,6 +118,16 @@ const light = {
   danger: '#b4412c',
   dangerTint: '#fbedea',
   scrim: 'rgba(0,0,0,0.45)',
+  // Theme brand tokens (lib/themes.ts). Classic values here.
+  /** Active tab, links, selected states, the wordmark. Never for giving: that's gold. */
+  brand: '#7e6330',
+  brandTint: '#f7f1e4',
+  onBrand: '#ffffff',
+  /** Dark brand areas (prayer banner, splash). White text on it. */
+  hero: '#0a0f1c',
+  /** Ground of the ص mark and the Gems tab tile, and the letter on it. */
+  mark: '#0a0f1c',
+  markText: '#d4ac73',
 };
 export type DSColors = typeof light;
 const dark: DSColors = {
@@ -145,7 +156,35 @@ const dark: DSColors = {
   danger: '#f08b74',
   dangerTint: '#33201f',
   scrim: 'rgba(0,0,0,0.55)',
+  brand: '#e6c290',
+  brandTint: '#2b2618',
+  onBrand: '#0a0f1c',
+  hero: '#141c30',
+  mark: '#d4ac73',
+  markText: '#0a0f1c',
 };
+
+/** The brand-kit palette, recolored for a color theme (Settings › Appearance › Theme). */
+const themedCache = new Map<string, DSColors>();
+export function themedDS(id: ThemeId, isDark: boolean): DSColors {
+  const key = `${id}:${isDark ? 'd' : 'l'}`;
+  const hit = themedCache.get(key);
+  if (hit) return hit;
+  const base = isDark ? dark : light;
+  const t = THEMES[id] ?? THEMES.classic;
+  let out: DSColors = base;
+  if (t.id !== 'classic') {
+    const b = isDark ? t.night : t.light;
+    const g = isDark ? t.nightGround : t.lightGround;
+    out = { ...base, ...g, ...b };
+    // Night grounds: the stage behind media and the primary button follow the tinted ground.
+    if (g.surface) out.stage = isDark ? g.surface : out.stage;
+    if (g.ink) { out.primary = g.ink; out.onPrimary = g.bg ?? out.onPrimary; }
+    out.night = b.hero;
+  }
+  themedCache.set(key, out);
+  return out;
+}
 
 // ── Shadows ────────────────────────────────────────────────────────────
 // boxShadow works on web and on phones with the new architecture (on).
@@ -176,10 +215,10 @@ export type DS = {
 };
 
 export function useDS(): DS {
-  const { isDark } = useTheme();
+  const { isDark, themeId } = useTheme();
   const mode = isDark ? 'dark' : 'light';
   return {
-    c: isDark ? dark : light,
+    c: themedDS(themeId, isDark),
     isDark,
     shadow: (name) => ({ boxShadow: SHADOWS[mode][name] } as ViewStyle),
   };
@@ -226,7 +265,7 @@ export function brandStyles<T extends Record<string, any>>(styles: T): T {
 export function dsStatic(): DS {
   const isDark = currentIsDark;
   const mode = isDark ? 'dark' : 'light';
-  return { c: isDark ? dark : light, isDark, shadow: (name) => ({ boxShadow: SHADOWS[mode][name] } as ViewStyle) };
+  return { c: themedDS(currentThemeId, isDark), isDark, shadow: (name) => ({ boxShadow: SHADOWS[mode][name] } as ViewStyle) };
 }
 
 /**

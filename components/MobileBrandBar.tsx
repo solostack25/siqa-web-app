@@ -53,7 +53,7 @@ function makeStyles(C: AppColors) {
       flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
       paddingHorizontal: 20, paddingTop: HEADER_TOP_PADDING, paddingBottom: 4,
     },
-    logo: { fontSize: 28, color: C.gold },
+    logo: { fontSize: 28, color: C.accent },
     logoSub: { fontSize: 9, color: C.text3, letterSpacing: 3, marginTop: -4 },
     authBtn: { borderWidth: 1, borderColor: C.border, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
     authText: { fontSize: 13, color: C.text, fontWeight: '500' },

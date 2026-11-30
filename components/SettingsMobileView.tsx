@@ -5,6 +5,7 @@ import {
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { useTheme, type AppColors } from '../lib/theme';
+import { ThemePicker } from './ThemePicker';
 import { HEADER_TOP_PADDING } from '../constants/theme';
 import { Icon, type SiqaIconName } from './Icon';
 import { LocationPicker } from './LocationPicker';
@@ -72,7 +73,7 @@ export function SettingsMobileView(p: {
   const q = query.trim().toLowerCase();
   const match = (label: string) => !q || label.toLowerCase().includes(q);
   const showAccount = match('account name email profile');
-  const showTheme = match('appearance theme dark light');
+  const showTheme = match('appearance theme dark light color colour ruby emerald lapis turquoise plum saffron classic');
   const showLoc = match('location near local');
 
   const version = Constants.expoConfig?.version ?? '';
@@ -146,7 +147,7 @@ export function SettingsMobileView(p: {
                         <View style={{ width: '60%', height: 6, borderRadius: 3, backgroundColor: m === 'dark' ? '#F2F2F0' : '#111111' }} />
                         <View style={{ width: '85%', height: 4, borderRadius: 2, backgroundColor: m === 'dark' ? '#3A3A3A' : '#E4E4E1' }} />
                         <View style={{ width: '70%', height: 4, borderRadius: 2, backgroundColor: m === 'dark' ? '#3A3A3A' : '#E4E4E1' }} />
-                        <View style={{ width: 30, height: 10, borderRadius: 5, backgroundColor: C.gold, marginTop: 'auto' }} />
+                        <View style={{ width: 30, height: 10, borderRadius: 5, backgroundColor: C.accent, marginTop: 'auto' }} />
                       </View>
                     )}
                   </View>
@@ -155,6 +156,7 @@ export function SettingsMobileView(p: {
               );
             })}
           </View>
+          <ThemePicker />
         </View>
       )}
 

@@ -15,6 +15,8 @@ import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
 import { supabase } from '../lib/supabase';
 import { useTheme, type AppColors } from '../lib/theme';
+import { ThemePicker } from '../components/ThemePicker';
+import { THEMES } from '../lib/themes';
 import { Theme } from '../constants/theme';
 import { DesktopShell, useIsDesktopWeb } from '../components/DesktopShell';
 import { Icon, type SiqaIconName } from '../components/Icon';
@@ -100,7 +102,7 @@ function Section({
 }
 
 export default function SettingsScreen() {
-  const { mode, setMode, colors: C } = useTheme();
+  const { mode, setMode, colors: C, themeId } = useTheme();
   const isDesktopWeb = useIsDesktopWeb();
   const { width: windowWidth } = useWindowDimensions();
   const styles = makeStyles(C);
@@ -328,7 +330,7 @@ export default function SettingsScreen() {
           <Section
             icon="color-palette-outline"
             label="Appearance"
-            sublabel={mode.charAt(0).toUpperCase() + mode.slice(1)}
+            sublabel={`${THEMES[themeId].name} · ${mode.charAt(0).toUpperCase() + mode.slice(1)}`}
             open={openSection === 'appearance'}
             onToggle={() => toggle('appearance')}
             alwaysOpen={isDesktopWeb}
@@ -352,6 +354,9 @@ export default function SettingsScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
+            </View>
+            <View style={{ padding: 14, paddingTop: 4 }}>
+              <ThemePicker />
             </View>
           </Section>
 

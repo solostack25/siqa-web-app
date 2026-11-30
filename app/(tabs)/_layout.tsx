@@ -24,7 +24,7 @@ function TabIcon({ focused, label, icon }: TabIconProps) {
   return (
     <View style={styles.tabItem}>
       {icon}
-      <Text style={[styles.tabLabel, { color: focused ? C.gold : C.text3 }]} numberOfLines={1}>
+      <Text style={[styles.tabLabel, { color: focused ? C.accent : C.text3 }]} numberOfLines={1}>
         {label}
       </Text>
     </View>
@@ -106,7 +106,7 @@ export default function TabsLayout() {
           alignItems: 'center',
           justifyContent: 'center',
         },
-        tabBarActiveTintColor: C.gold,
+        tabBarActiveTintColor: C.accent,
         tabBarInactiveTintColor: C.text3,
       })}
     >
@@ -117,7 +117,7 @@ export default function TabsLayout() {
           ...(IS_MARKETPLACE_SITE ? { href: null } : {}),
           title: 'Home',
           tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} label="Home" icon={<HomeIcon color={focused ? C.gold : C.text3} />} />
+            <TabIcon focused={focused} label="Home" icon={<HomeIcon color={focused ? C.accent : C.text3} />} />
           ),
           tabBarLabel: () => null,
         }}
@@ -127,7 +127,7 @@ export default function TabsLayout() {
         options={{
           title: 'Marketplace',
           tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused || onLocal} label="Shop" icon={<DiscoverIcon color={focused || onLocal ? C.gold : C.text3} />} />
+            <TabIcon focused={focused || onLocal} label="Shop" icon={<DiscoverIcon color={focused || onLocal ? C.accent : C.text3} />} />
           ),
           tabBarLabel: () => null,
         }}
@@ -138,10 +138,11 @@ export default function TabsLayout() {
           ...(IS_MARKETPLACE_SITE ? { href: null } : {}),
           title: 'Gems',
           tabBarIcon: () => (
-            // Gems mark (brand kit): gold gem on navy in Light; colors flip
-            // in Night so the tile doesn't disappear into the dark bar.
-            <View style={[styles.gemsBtn, { backgroundColor: isDark ? '#d4ac73' : '#0a0f1c' }]} accessibilityLabel="Gems">
-              <GemIcon size={24} strokeWidth={2} color={isDark ? '#0a0f1c' : '#d4ac73'} />
+            // Gems mark (brand kit): the theme's mark ground with the gem on it
+            // (Classic: gold on navy in Light, flipped in Night so the tile
+            // doesn't disappear into the dark bar).
+            <View style={[styles.gemsBtn, { backgroundColor: C.mark }]} accessibilityLabel="Gems">
+              <GemIcon size={24} strokeWidth={2} color={C.markText} />
             </View>
           ),
           tabBarLabel: () => null,
@@ -189,7 +190,7 @@ export default function TabsLayout() {
           ...(IS_MARKETPLACE_SITE ? { href: null } : {}),
           title: 'Chai',
           tabBarIcon: ({ focused }) => (
-            <TabIcon focused={focused} label="Chai" icon={<ChaiIcon size={24} color={focused ? C.gold : C.text3} />} />
+            <TabIcon focused={focused} label="Chai" icon={<ChaiIcon size={24} color={focused ? C.accent : C.text3} />} />
           ),
           tabBarLabel: () => null,
         }}
