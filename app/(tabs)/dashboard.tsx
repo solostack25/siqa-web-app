@@ -769,7 +769,7 @@ function DashboardScreenInner() {
                     onPress={() => setMode(m)}
                   >
                     <Text style={[styles.themeBtnText, mode === m && styles.themeBtnTextActive]}>
-                      {m.charAt(0).toUpperCase() + m.slice(1)}
+                      {m === 'dark' ? 'Night' : m === 'system' ? 'Match phone' : 'Light'}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -789,13 +789,13 @@ function DashboardScreenInner() {
             </TouchableOpacity>
             <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={() => router.push('/org-register' as any)}>
               <Icon name="business-outline" size={18} color={C.text2} />
-              <Text style={styles.menuLabel}>Register Organization</Text>
+              <Text style={styles.menuLabel}>Register an organization</Text>
               <Text style={styles.menuArrow}>›</Text>
             </TouchableOpacity>
           </View>
 
           <TouchableOpacity style={styles.signOutBtn} onPress={handleSignOut} activeOpacity={0.8}>
-            <Text style={styles.signOutText}>Sign Out</Text>
+            <Text style={styles.signOutText}>Sign out</Text>
           </TouchableOpacity>
         </View>
       </View>

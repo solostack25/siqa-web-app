@@ -143,7 +143,7 @@ export default function MessagesInboxScreen() {
           <View style={styles.centered}>
             <Text style={styles.emptyText}>Sign in to view your messages.</Text>
             <TouchableOpacity onPress={() => router.push('/(auth)/sign-in' as any)} style={{ marginTop: 10 }}>
-              <Text style={{ color: C.gold, ...font(700) }}>Sign In</Text>
+              <Text style={{ color: C.gold, ...font(700) }}>Sign in</Text>
             </TouchableOpacity>
           </View>
         ) : shownThreads.length === 0 ? (

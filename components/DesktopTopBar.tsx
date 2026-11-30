@@ -200,14 +200,14 @@ export function DesktopTopBar() {
                   )}
                   <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={handleSignOut}>
                     <Icon name="log-out-outline" size={16} color="#e84545" />
-                    <Text style={[styles.menuItemText, { color: '#e84545' }]}>Sign Out</Text>
+                    <Text style={[styles.menuItemText, { color: '#e84545' }]}>Sign out</Text>
                   </TouchableOpacity>
                 </View>
             )}
           </View>
         ) : (
           <TouchableOpacity style={styles.signInBtn} onPress={() => goTo('/(auth)/sign-in')}>
-            <Text style={styles.signInBtnText}>Sign In</Text>
+            <Text style={styles.signInBtnText}>Sign in</Text>
           </TouchableOpacity>
         )}
       </View>

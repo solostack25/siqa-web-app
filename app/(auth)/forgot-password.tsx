@@ -68,7 +68,7 @@ export default function ForgotPasswordScreen() {
               ? 'Tap the link in the email to set a new password.'
               : 'Tap the link in the email to set a new password on siqa.us, then come back here and sign in with it.'}
           </Text>
-          <Button label="Back to Sign In" variant="secondary" onPress={() => router.replace('/(auth)/sign-in')} style={{ marginTop: 8, alignSelf: 'stretch' }} />
+          <Button label="Back to sign in" variant="secondary" onPress={() => router.replace('/(auth)/sign-in')} style={{ marginTop: 8, alignSelf: 'stretch' }} />
         </View>
       </KeyboardAvoidingView>
     );

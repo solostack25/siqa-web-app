@@ -132,7 +132,7 @@ export function SettingsMobileView(p: {
         <View style={{ gap: 12 }}>
           <Text style={s.groupTitle}>Appearance</Text>
           <View style={s.themes} accessibilityRole="radiogroup">
-            {([['light', 'Light'], ['dark', 'Dark'], ['system', 'Match phone']] as const).map(([m, label]) => {
+            {([['light', 'Light'], ['dark', 'Night'], ['system', 'Match phone']] as const).map(([m, label]) => {
               const on = mode === m;
               return (
                 <TouchableOpacity key={m} style={s.themeOpt} onPress={() => setMode(m)} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={label}>

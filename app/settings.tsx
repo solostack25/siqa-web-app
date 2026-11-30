@@ -290,7 +290,7 @@ export default function SettingsScreen() {
         {!isDesktopWeb && (
           <TouchableOpacity style={styles.signOutRow} onPress={handleSignOut} activeOpacity={0.7}>
             <Icon name="log-out-outline" size={18} color="#e84545" />
-            <Text style={styles.signOutLabel}>Sign Out</Text>
+            <Text style={styles.signOutLabel}>Sign out</Text>
           </TouchableOpacity>
         )}
 
@@ -330,7 +330,7 @@ export default function SettingsScreen() {
           <Section
             icon="color-palette-outline"
             label="Appearance"
-            sublabel={`${THEMES[themeId].name} · ${mode.charAt(0).toUpperCase() + mode.slice(1)}`}
+            sublabel={`${THEMES[themeId].name} · ${mode === 'dark' ? 'Night' : mode === 'system' ? 'Match phone' : 'Light'}`}
             open={openSection === 'appearance'}
             onToggle={() => toggle('appearance')}
             alwaysOpen={isDesktopWeb}
@@ -349,7 +349,7 @@ export default function SettingsScreen() {
                     onPress={() => setMode(m)}
                   >
                     <Text style={[styles.themeBtnText, mode === m && styles.themeBtnTextActive]}>
-                      {m.charAt(0).toUpperCase() + m.slice(1)}
+                      {m === 'dark' ? 'Night' : m === 'system' ? 'Match phone' : 'Light'}
                     </Text>
                   </TouchableOpacity>
                 ))}
@@ -489,7 +489,7 @@ export default function SettingsScreen() {
               onPress={() => router.push('/org-register' as any)}
             >
               <Icon name="business-outline" size={18} color={C.text2} />
-              <Text style={styles.menuLabel}>Register Organization</Text>
+              <Text style={styles.menuLabel}>Register an organization</Text>
               <Text style={styles.menuArrow}>›</Text>
             </TouchableOpacity>}
           </Section>

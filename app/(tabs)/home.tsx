@@ -388,7 +388,7 @@ function HomeScreenInner() {
                 )}
               >
                 <Text style={[styles.authBtnText, userName && styles.authBtnTextActive]}>
-                  {userName ?? "Sign In"}
+                  {userName ?? "Sign in"}
                 </Text>
               </TouchableOpacity>
             </View>

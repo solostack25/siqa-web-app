@@ -127,7 +127,7 @@ export function DesktopSidebar() {
     ...(!IS_MARKETPLACE_SITE ? [{ key: 'playlists', label: 'Playlists', path: '/playlists', matchPrefixes: ['/playlists', '/playlist/'], icon: 'list-outline' }] : []),
     { key: 'cart', label: 'Cart', path: '/cart', matchPrefixes: ['/cart'], icon: 'cart-outline' },
     ...(!IS_MARKETPLACE_SITE ? [{ key: 'classes', label: 'My classes', path: '/my-classes', matchPrefixes: ['/my-classes'], icon: 'book-outline' }] : []),
-    { key: 'orders', label: 'My Orders', path: '/orders', matchPrefixes: ['/orders'], icon: 'receipt-outline' },
+    { key: 'orders', label: 'My orders', path: '/orders', matchPrefixes: ['/orders'], icon: 'receipt-outline' },
     { key: 'messages', label: 'Messages', path: '/messages', matchPrefixes: ['/messages'], icon: 'chatbubble-outline' },
     ...(hasBusiness ? [{ key: 'mybusiness', label: 'My business listing', path: '/local/inbox', matchPrefixes: ['/local/inbox', '/local/edit'], icon: 'briefcase-outline' }] : []),
     // Store, Studio and admin tools live in the Dashboard now; only the way in to selling stays here.
@@ -249,7 +249,7 @@ export function DesktopSidebar() {
               <View style={styles.iconWrap}>
                 <Icon name="log-out-outline" size={17} color="#e84545" />
               </View>
-              <Text style={[styles.navLabel, { color: '#e84545' }]}>Sign Out</Text>
+              <Text style={[styles.navLabel, { color: '#e84545' }]}>Sign out</Text>
             </TouchableOpacity>
           </View>
         </>

@@ -127,7 +127,7 @@ export default function LoginScreen() {
             style={[styles.tab, mode === 'signin' && styles.tabActive]}
             onPress={() => { setMode('signin'); setError(''); }}
           >
-            <Text style={[styles.tabText, mode === 'signin' && styles.tabTextActive]}>Sign In</Text>
+            <Text style={[styles.tabText, mode === 'signin' && styles.tabTextActive]}>Sign in</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.tab, mode === 'signup' && styles.tabActive]}
@@ -252,7 +252,7 @@ export default function LoginScreen() {
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
-          <Button label={mode === 'signin' ? 'Sign In' : 'Create Account'} onPress={mode === 'signin' ? handleSignIn : handleSignUp} loading={loading} style={{ marginTop: 8 }} />
+          <Button label={mode === 'signin' ? 'Sign in' : 'Create account'} onPress={mode === 'signin' ? handleSignIn : handleSignUp} loading={loading} style={{ marginTop: 8 }} />
 
           <TouchableOpacity
             style={styles.skipBtn}

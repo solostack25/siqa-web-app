@@ -36,7 +36,7 @@ export function MobileBrandBar() {
       </TouchableOpacity>
       {signedIn === false ? (
         <TouchableOpacity style={s.authBtn} onPress={() => router.push('/(auth)/login' as any)}>
-          <Text style={s.authText}>Sign In</Text>
+          <Text style={s.authText}>Sign in</Text>
         </TouchableOpacity>
       ) : signedIn ? (
         <TouchableOpacity style={s.iconBtn} onPress={() => router.push('/(tabs)/dashboard' as any)} accessibilityLabel="Your account">
