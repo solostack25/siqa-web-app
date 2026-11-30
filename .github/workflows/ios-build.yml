@@ -122,6 +122,9 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EAS_BUILD_NO_EXPO_GO_WARNING: "true"
+          # Capabilities (App Groups) are already set up with Apple; re-syncing
+          # the main app makes Apple return a bogus "bundle cannot be deleted".
+          EXPO_NO_CAPABILITY_SYNC: "1"
         run: |
           PLATFORM="${{ inputs.platform }}"
           # Installable .apk for testing on a phone: the "preview" profile,
