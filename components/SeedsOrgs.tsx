@@ -8,6 +8,7 @@ import { SegmentedControl, Button } from './ui';
 import { Icon } from './Icon';
 import { font, radius, space, type, useDS } from '../lib/ds';
 import { guardTabSwipe } from './useTabSwipe';
+import { askToSignIn } from './SignInSheet';
 
 /** The Seeds | Organizations switch at the top of both screens. */
 export function SeedsOrgsSwitch({ value, style }: { value: 'seeds' | 'orgs'; style?: any }) {
@@ -44,7 +45,7 @@ export function FollowOrgButton({ profileId, compact }: { profileId: string | nu
   }, [profileId]);
   if (!profileId || profileId === me) return null;
   async function toggle() {
-    if (!me) { router.push('/(auth)/sign-in' as any); return; }
+    if (!me) { askToSignIn('follow organizations'); return; }
     setBusy(true);
     const next = !following;
     setFollowing(next);

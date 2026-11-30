@@ -1,8 +1,9 @@
 /**
  * Full-page player for a nonprofit's profile video (public.org_videos).
  *
- * Works like a speaker's /watch/[videoId] page — pinned player, title, org
- * header, description, "More from <org>" — but it reads public.org_videos,
+ * Looks and works like a speaker's /watch/[videoId] page — the same player,
+ * title and meta line, action chips, follow row, "About this video" — but it
+ * reads public.org_videos,
  * not public.videos, so org videos still never enter Gems, home, browse or
  * the speaker watch page's Related list. "More from" only lists this org's
  * own videos.
@@ -27,7 +28,10 @@ import { DesktopShell, useIsDesktopWeb } from '../../../components/DesktopShell'
 import { focusedOnly } from '../../../components/FocusedOnly';
 import { Avatar } from '../../../components/SeedSocial';
 import { YouTubeEmbed } from '../../../components/YouTubeEmbed';
-import { SeedVideo } from '../../../components/SeedVideo';
+import { Video, ResizeMode } from 'expo-av';
+import { CastButton } from '../../../components/CastButton';
+import { ReportButton } from '../../../components/ReportButton';
+import { FollowOrgButton } from '../../../components/SeedsOrgs';
 import { Icon } from '../../../components/Icon';
 import { Button, Chip } from '../../../components/ui';
 import { shareOrgVideo } from '../../../lib/share';
@@ -52,6 +56,7 @@ type OrgVideoDetail = {
   created_at: string;
   organizations: {
     id: string;
+    profile_id: string | null;
     org_name: string;
     logo_url: string | null;
     is_verified: boolean | null;
@@ -117,7 +122,7 @@ function OrgVideoScreen() {
       .select(
         `id, org_id, title, description, platform, video_url, platform_video_id, thumbnail_url,
          fundraiser_id, is_published, view_count, created_at,
-         organizations(id, org_name, logo_url, is_verified, city, state),
+         organizations(id, profile_id, org_name, logo_url, is_verified, city, state),
          fundraisers(id, title, status)`
       )
       .eq('id', id)
@@ -195,12 +200,39 @@ function OrgVideoScreen() {
   const seedLive = !!seed && LIVE_SEED.includes(seed.status);
   const orgPlace = [org?.city, org?.state].filter(Boolean).join(', ');
 
-  const playerMedia =
-    video.platform === 'youtube' && video.platform_video_id ? (
-      <YouTubeEmbed videoId={video.platform_video_id} autoplay />
-    ) : video.video_url ? (
-      <SeedVideo uri={video.video_url} poster={video.thumbnail_url} fit="contain" />
-    ) : null;
+  // Same player as a speaker's watch page.
+  const isYouTube = video.platform === 'youtube' && Boolean(video.platform_video_id);
+  const castMedia = {
+    url: video.video_url ?? '',
+    title: video.title,
+    subtitle: org?.org_name ?? 'Siqa',
+    posterUrl: video.thumbnail_url,
+  };
+  const getPlayerVideo = () =>
+    typeof document === 'undefined'
+      ? null
+      : (document.getElementById('siqa-player')?.querySelector('video') as HTMLVideoElement | null) ?? null;
+  const playerMedia = isYouTube ? (
+    <YouTubeEmbed videoId={video.platform_video_id!} autoplay />
+  ) : video.video_url ? (
+    <>
+      <Video
+        source={{ uri: video.video_url }}
+        posterSource={video.thumbnail_url ? { uri: video.thumbnail_url } : undefined}
+        usePoster
+        useNativeControls
+        resizeMode={ResizeMode.CONTAIN}
+        style={styles.player}
+        videoStyle={{ width: '100%', height: '100%' }}
+        shouldPlay
+      />
+      <CastButton variant="overlay" media={castMedia} getVideoElement={getPlayerVideo} />
+    </>
+  ) : null;
+  const metaLine = `${formatViews(video.view_count)} · ${timeAgo(video.created_at)}`;
+  const report = (variant: 'chip' | 'button') => (
+    <ReportButton variant={variant} targetType="org" targetId={video.org_id} reportedUserId={org?.profile_id ?? null} what="this video" />
+  );
 
   const hiddenNotice = !video.is_published ? (
     <View style={styles.hiddenNotice}>
@@ -220,7 +252,7 @@ function OrgVideoScreen() {
           {orgPlace ? <Text style={styles.muted} numberOfLines={1}>{orgPlace}</Text> : null}
         </View>
       </TouchableOpacity>
-      <Button size="md" variant="secondary" label="View page" onPress={openOrg} />
+      {org?.profile_id ? <FollowOrgButton profileId={org.profile_id} /> : <Button size="md" variant="secondary" label="View page" onPress={openOrg} />}
     </View>
   );
 
@@ -242,15 +274,15 @@ function OrgVideoScreen() {
 
   const description = video.description ? (
     <TouchableOpacity activeOpacity={0.8} style={styles.descCard} onPress={() => setDescOpen(o => !o)} disabled={video.description.length <= 140}>
-      <Text style={styles.meta}>{formatViews(video.view_count)} · {timeAgo(video.created_at)}</Text>
+      {isWide ? <Text style={styles.meta}>{metaLine}</Text> : null}
       <Text style={styles.descText} numberOfLines={descOpen || isWide ? undefined : 3}>{video.description}</Text>
       {!isWide && video.description.length > 140 ? (
         <Text style={styles.showMore}>{descOpen ? 'Show less' : 'Show more'}</Text>
       ) : null}
     </TouchableOpacity>
-  ) : (
-    <Text style={[styles.meta, { paddingTop: 4 }]}>{formatViews(video.view_count)} · {timeAgo(video.created_at)}</Text>
-  );
+  ) : isWide ? (
+    <Text style={[styles.meta, { paddingTop: 4 }]}>{metaLine}</Text>
+  ) : null;
 
   const moreList = more.length > 0 ? (
     <View style={{ gap: 14 }}>
@@ -284,7 +316,7 @@ function OrgVideoScreen() {
           <>
             {/* Phones: player pinned at the top, details scroll under it. */}
             <View style={[styles.playerWrapFixed, { paddingTop: insets.top }]}>
-              <View style={styles.playerInner}>
+              <View style={styles.playerInner} nativeID="siqa-player">
                 {playerMedia}
                 <TouchableOpacity onPress={back} style={styles.playerBack} accessibilityLabel="Back" hitSlop={8}>
                   <Icon name="chevron-back" size={22} color="#fff" />
@@ -292,22 +324,27 @@ function OrgVideoScreen() {
               </View>
             </View>
             <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 32 }}>
-              <View style={[styles.mSection, { gap: 6 }]}>
+              <View style={styles.mSection}>
                 <Text style={styles.mTitle}>{video.title}</Text>
+                <Text style={styles.mMeta}>{metaLine}</Text>
                 {hiddenNotice}
               </View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.mPills}>
                 <Chip icon="share-outline" label="Share" onPress={share} />
-                <Chip icon="business-outline" label="Organization" onPress={openOrg} />
+                {report('chip')}
               </ScrollView>
               <View style={styles.mBand} />
               <View style={styles.mSection}>{orgRow}</View>
               {seedCta ? <View style={[styles.mSection, { paddingTop: 0 }]}>{seedCta}</View> : null}
-              <View style={styles.mBand} />
-              <View style={[styles.mSection, { gap: 10 }]}>
-                <Text style={styles.mH2}>About this video</Text>
-                {description}
-              </View>
+              {description ? (
+                <>
+                  <View style={styles.mBand} />
+                  <View style={[styles.mSection, { gap: 10 }]}>
+                    <Text style={styles.mH2}>About this video</Text>
+                    {description}
+                  </View>
+                </>
+              ) : null}
               {moreList ? (
                 <>
                   <View style={styles.mBand} />
@@ -325,15 +362,16 @@ function OrgVideoScreen() {
                   <Text style={styles.backLabel}>Back</Text>
                 </TouchableOpacity>
                 <View style={{ alignItems: 'center', marginBottom: Theme.spacing.md }}>
-                  <View style={[styles.widePlayer, { width: widePlayerWidth }]}>{playerMedia}</View>
+                  <View style={[styles.widePlayer, { width: widePlayerWidth }]} nativeID="siqa-player">{playerMedia}</View>
                 </View>
               </View>
               <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.wideMainScroll}>
                 <Text style={styles.title}>{video.title}</Text>
                 {hiddenNotice}
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14 }}>
-                  <View style={{ flex: 1, minWidth: 0 }}>{orgRow}</View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 14 }}>
+                  <View style={{ flex: 1, minWidth: 280 }}>{orgRow}</View>
                   <Button size="md" variant="secondary" icon="share-outline" label="Share" onPress={share} />
+                  {report('button')}
                 </View>
                 {seedCta ? <View style={{ marginTop: 14 }}>{seedCta}</View> : null}
                 <View style={{ marginTop: 14 }}>{description}</View>
@@ -381,6 +419,8 @@ function makeStyles(C: AppColors) {
 
     mSection: { paddingHorizontal: 16, paddingVertical: 14 },
     mTitle: { color: C.text, fontSize: 19, lineHeight: 25, ...font(700), letterSpacing: -0.2 },
+    player: { width: '100%', height: '100%' },
+    mMeta: { color: C.text2, fontSize: 13, marginTop: 6 },
     title: { color: C.text, fontSize: 22, lineHeight: 28, ...font(700), letterSpacing: -0.3 },
     mPills: { gap: 8, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 16 },
     mBand: { height: 8, backgroundColor: C.bg2 },
