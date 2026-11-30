@@ -19,7 +19,6 @@ import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '../../lib/supabase';
 import { useTheme, type AppColors } from '../../lib/theme';
-import { ThemePicker } from '../../components/ThemePicker';
 import { Theme, HEADER_TOP_PADDING } from '../../constants/theme';
 import { useIsDesktopWeb } from '../../components/DesktopShell';
 import { Icon } from '../../components/Icon';
@@ -754,42 +753,40 @@ function DashboardScreenInner() {
             </>
           )}
 
-          <Text style={styles.settingsSectionLabel}>APPEARANCE</Text>
+          {/* One place for settings: these open the real screens instead of
+              keeping a second copy of them here. */}
+          <Text style={styles.settingsSectionLabel}>SETTINGS</Text>
           <View style={styles.settingsCard}>
-            <View style={[styles.settingsRow, { borderBottomWidth: 0 }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Icon name="moon-outline" size={16} color={C.text2} />
-              <Text style={styles.settingsRowLabel}>Theme</Text>
-            </View>
-              <View style={styles.themeSeg}>
-                {(['light', 'dark', 'system'] as const).map(m => (
-                  <TouchableOpacity
-                    key={m}
-                    style={[styles.themeBtn, mode === m && styles.themeBtnActive]}
-                    onPress={() => setMode(m)}
-                  >
-                    <Text style={[styles.themeBtnText, mode === m && styles.themeBtnTextActive]}>
-                      {m === 'dark' ? 'Night' : m === 'system' ? 'Match phone' : 'Light'}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+            <TouchableOpacity style={[styles.menuItem]} onPress={() => router.push('/prayer' as any)}>
+              <Icon name="moon-outline" size={18} color={C.text2} />
+              <View style={styles.menuTextWrap}>
+                <Text style={styles.menuLabel}>Prayer</Text>
+                <Text style={styles.menuSubLabel}>Times, athan and reminders</Text>
               </View>
-            </View>
-            <View style={{ padding: 14, paddingTop: 4 }}>
-              <ThemePicker />
-            </View>
-          </View>
-
-          <Text style={styles.settingsSectionLabel}>MORE</Text>
-          <View style={styles.settingsCard}>
-            <TouchableOpacity style={styles.menuItem}>
+              <Text style={styles.menuArrow}>›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.menuItem]} onPress={() => router.push('/notification-settings' as any)}>
               <Icon name="notifications-outline" size={18} color={C.text2} />
-              <Text style={styles.menuLabel}>Notifications</Text>
+              <View style={styles.menuTextWrap}>
+                <Text style={styles.menuLabel}>Notifications</Text>
+                <Text style={styles.menuSubLabel}>Follows, lives and orders</Text>
+              </View>
+              <Text style={styles.menuArrow}>›</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.menuItem]} onPress={() => router.push('/settings' as any)}>
+              <Icon name="color-palette-outline" size={18} color={C.text2} />
+              <View style={styles.menuTextWrap}>
+                <Text style={styles.menuLabel}>Appearance and location</Text>
+                <Text style={styles.menuSubLabel}>Light or Night, theme, where you are</Text>
+              </View>
               <Text style={styles.menuArrow}>›</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.menuItem, { borderBottomWidth: 0 }]} onPress={() => router.push('/org-register' as any)}>
               <Icon name="business-outline" size={18} color={C.text2} />
-              <Text style={styles.menuLabel}>Register an organization</Text>
+              <View style={styles.menuTextWrap}>
+                <Text style={styles.menuLabel}>Register an organization</Text>
+                <Text style={styles.menuSubLabel}>Masjid, school or nonprofit</Text>
+              </View>
               <Text style={styles.menuArrow}>›</Text>
             </TouchableOpacity>
           </View>
