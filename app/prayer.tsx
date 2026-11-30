@@ -87,7 +87,6 @@ export default function PrayerScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -8 }}>
             <IconButton icon="chevron-back" label="Back" onPress={() => goBack('/home')} />
             <View style={{ flex: 1 }} />
-            <Button label="Qibla" icon="compass-outline" variant="soft" size="sm" onPress={() => router.push('/qibla' as any)} style={{ marginRight: 8 }} />
             <Button label="Salah Tracker" icon="checkmark-done-outline" variant="soft" size="sm" onPress={() => router.push('/salah-tracker' as any)} />
           </View>
 
@@ -98,6 +97,12 @@ export default function PrayerScreen() {
               <Text style={[type.callout, { color: c.ink2 }]}>{s.location ? s.location.label : 'Set your location'}</Text>
               <Text style={[type.callout, font(600), { color: c.goldInk }]}>Change</Text>
             </Pressable>
+          </View>
+
+          {/* Qibla compass and Travel mode */}
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <Button label="Qibla" icon="compass-outline" variant="secondary" size="md" grow onPress={() => router.push('/qibla' as any)} />
+            <Button label="Travel mode" icon="car-outline" variant="secondary" size="md" grow onPress={() => router.push('/travel' as any)} />
           </View>
 
           {!ready ? null : !s.location ? (
