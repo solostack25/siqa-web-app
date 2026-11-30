@@ -1,3 +1,4 @@
+import { askToSignIn, useSignInSheetOpen } from "../../components/SignInSheet";
 import { openDonation } from "../../lib/donateLink";
 import { Redirect } from 'expo-router';
 import { IS_MARKETPLACE_SITE } from '../../lib/site';
@@ -107,123 +108,6 @@ function formatCount(n: number) {
 }
 
 // Comments: the shared sheet in components/comments (same as the Watch page).
-
-// ─── SIGNUP NUDGE ─────────────────────────────────────────────
-function SignupNudge({
-  visible,
-  onClose,
-}: {
-  visible: boolean;
-  onClose: () => void;
-}) {
-  const { colors: C } = useTheme();
-  const styles = makeStyles(C);
-
-  return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onClose}
-    >
-      <View style={styles.nudgeBackdrop}>
-        <TouchableOpacity
-          style={StyleSheet.absoluteFill}
-          activeOpacity={1}
-          onPress={onClose}
-        />
-        <View style={styles.nudgeSheet}>
-          <View style={styles.sheetHandle} />
-          <Text style={styles.nudgeArabic}>صِقا</Text>
-          <Text style={styles.nudgeTitle}>Keep your Gems close</Text>
-          <Text style={styles.nudgeSub}>
-            Create your Siqa account to follow verified speakers, save
-            beneficial reminders, and support trusted causes.
-          </Text>
-
-          <View style={styles.nudgePerks}>
-            <View style={styles.nudgePerk}>
-              <Glyph name="bookmark-outline" style={styles.nudgePerkIcon} />
-              <Text style={styles.nudgePerkText}>Save Gems</Text>
-            </View>
-            <View style={styles.nudgePerk}>
-              <Glyph name="person-add-outline" style={styles.nudgePerkIcon} />
-              <Text style={styles.nudgePerkText}>Follow speakers</Text>
-            </View>
-            <View style={styles.nudgePerk}>
-              <Glyph name="leaf-outline" style={styles.nudgePerkIcon} />
-              <Text style={styles.nudgePerkText}>Support Seeds</Text>
-            </View>
-          </View>
-
-          <View style={{ gap: 10 }}>
-            <Button
-              label="Create account"
-              onPress={() => {
-                onClose();
-                router.push("/(auth)/sign-up" as any);
-              }}
-            />
-            <Button
-              label="I already have an account"
-              variant="secondary"
-              onPress={() => {
-                onClose();
-                router.push("/(auth)/login" as any);
-              }}
-            />
-            <Button label="Keep watching for now" variant="ghost" size="md" onPress={onClose} />
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-// ─── AUTH REQUIRED PROMPT ─────────────────────────────────────
-function AuthRequiredPrompt({
-  visible,
-  intent,
-  onClose,
-}: {
-  visible: boolean;
-  intent: "comment" | "reaction" | "report" | "save" | "follow";
-  onClose: () => void;
-}) {
-  const { colors: C } = useTheme();
-  const styles = makeStyles(C);
-  const actionText =
-    intent === "reaction" ? "react to Gems" :
-    intent === "report" ? "report content" :
-    intent === "save" ? "save Gems" :
-    intent === "follow" ? "follow speakers" :
-    "join the conversation";
-
-  function goTo(path: string) {
-    onClose();
-    router.push(path as any);
-  }
-
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.authPromptBackdrop}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
-        <View style={styles.authPromptCard}>
-          <Text style={styles.authPromptArabic}>صِقا</Text>
-          <Text style={styles.authPromptTitle}>Sign in to continue</Text>
-          <Text style={styles.authPromptSub}>
-            Create or sign in to your Siqa account to {actionText}, follow verified speakers, and save beneficial reminders.
-          </Text>
-          <View style={{ gap: 10, alignSelf: "stretch" }}>
-            <Button label="Log in" onPress={() => goTo("/(auth)/login")} />
-            <Button label="Create account" variant="secondary" onPress={() => goTo("/(auth)/sign-up")} />
-            <Button label="Not now" variant="ghost" size="md" onPress={onClose} />
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
 
 // ─── GEM CLIP ─────────────────────────────────────────────────
 function GemClip({
@@ -753,11 +637,8 @@ function GemsScreenInner() {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [activeVideoId, setActiveVideoId] = useState("");
   const [activeCommentsEnabled, setActiveCommentsEnabled] = useState(true);
-  const [signupNudgeVisible, setSignupNudgeVisible] = useState(false);
-  const [hasNudged, setHasNudged] = useState(false);
   const [screenFocused, setScreenFocused] = useState(false);
-  const [authPromptVisible, setAuthPromptVisible] = useState(false);
-  const [authPromptIntent, setAuthPromptIntent] = useState<"comment" | "reaction" | "report" | "save" | "follow">("comment");
+  const signInOpen = useSignInSheetOpen();
   const [offset, setOffset] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [allLoaded, setAllLoaded] = useState(false);
@@ -769,8 +650,6 @@ function GemsScreenInner() {
       return () => {
         setScreenFocused(false);
         setCommentsOpen(false);
-        setSignupNudgeVisible(false);
-        setAuthPromptVisible(false);
       };
     }, [videos.length]),
   );
@@ -825,19 +704,6 @@ function GemsScreenInner() {
     })();
   }, [pendingScrollVideoId, videos]);
 
-  useEffect(() => {
-    async function maybeNudge() {
-      if (hasNudged || activeIndex < 2) return;
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
-        setHasNudged(true);
-        setSignupNudgeVisible(true);
-      }
-    }
-    maybeNudge();
-  }, [activeIndex, hasNudged]);
 
   const BATCH_SIZE = 20;
 
@@ -926,8 +792,13 @@ function GemsScreenInner() {
 
   function requireAuth(intent: "comment" | "reaction" | "report" | "save" | "follow" = "comment") {
     setCommentsOpen(false);
-    setAuthPromptIntent(intent);
-    setAuthPromptVisible(true);
+    askToSignIn(
+      intent === "reaction" ? "react to Gems" :
+      intent === "report" ? "report content" :
+      intent === "save" ? "save Gems" :
+      intent === "follow" ? "follow speakers" :
+      "join the conversation",
+    );
   }
 
   function openComments(videoId: string, enabled: boolean) {
@@ -953,7 +824,7 @@ function GemsScreenInner() {
   }
 
   const playbackEnabled =
-    screenFocused && !commentsOpen && !signupNudgeVisible && !authPromptVisible;
+    screenFocused && !commentsOpen && !signInOpen;
 
   // FlatList throws a hard invariant violation if either of these change
   // identity while mounted ("Changing onViewableItemsChanged on the fly is
@@ -1034,17 +905,6 @@ function GemsScreenInner() {
         updateCellsBatchingPeriod={50}
         windowSize={5}
         style={Platform.OS === 'web' ? { height: gemHeight } : { flex: 1 }}
-      />
-
-      <SignupNudge
-        visible={signupNudgeVisible}
-        onClose={() => setSignupNudgeVisible(false)}
-      />
-
-      <AuthRequiredPrompt
-        visible={authPromptVisible}
-        intent={authPromptIntent}
-        onClose={() => setAuthPromptVisible(false)}
       />
 
       <CommentsSheet

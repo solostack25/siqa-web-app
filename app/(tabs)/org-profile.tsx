@@ -13,6 +13,7 @@ import {
   Platform,
 } from 'react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { askToSignIn } from '../../components/SignInSheet';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { useTheme, type AppColors } from '../../lib/theme';
@@ -302,7 +303,7 @@ function OrgProfileScreen() {
   // account that owns this org. Seeded orgs without a real owner can't be followed.
   async function toggleFollow() {
     if (!org) return;
-    if (!uid) { router.push('/(auth)/login' as any); return; }
+    if (!uid) { askToSignIn('follow organizations'); return; }
     if (!org.profile_id) { showToast("This organization can't be followed yet"); return; }
     const next = !following;
     setFollowing(next);

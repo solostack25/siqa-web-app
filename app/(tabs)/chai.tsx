@@ -6,6 +6,7 @@
 // collapsible "Done" section. Desktop gets a two-column layout.
 
 import { useCallback, useMemo, useState } from 'react';
+import { askToSignIn } from '../../components/SignInSheet';
 import { View, Text, ScrollView, Pressable, ActivityIndicator, RefreshControl, TextInput } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,7 +88,7 @@ export default function ChaiScreen() {
 
   async function vote(post: ChaiPost, optionId: string) {
     const r = await castVote(post.id, optionId);
-    if (r.error === 'signed_out') { router.push('/(auth)/sign-in' as any); return; }
+    if (r.error === 'signed_out') { askToSignIn('vote in Chai'); return; }
     if (r.error) return;
     const first = !votes[post.id];
     setVotes(v => ({ ...v, [post.id]: optionId }));

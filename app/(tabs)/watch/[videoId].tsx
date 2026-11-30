@@ -1,4 +1,5 @@
 import { SignatureOverlay } from '../../../components/SignatureOverlay';
+import { askToSignIn } from '../../../components/SignInSheet';
 import {
   View,
   Text,
@@ -227,7 +228,7 @@ function WatchScreen() {
   async function toggleLike() {
     if (!video) return;
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { router.push('/(auth)/login' as any); return; }
+    if (!user) { askToSignIn('like videos'); return; }
     const was = liked;
     setLiked(!was);
     setLikeCount(n => (was ? Math.max(0, n - 1) : n + 1));
@@ -243,7 +244,7 @@ function WatchScreen() {
   async function toggleSave() {
     if (!video) return;
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { router.push('/(auth)/login' as any); return; }
+    if (!user) { askToSignIn('save videos'); return; }
     const was = saved;
     setSaved(!was);
     const res = was
@@ -259,7 +260,7 @@ function WatchScreen() {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.push('/(auth)/login' as any);
+      askToSignIn('follow speakers');
       return;
     }
 

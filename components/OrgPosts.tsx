@@ -11,6 +11,7 @@
  * this (RLS) plus the language filter, so errors from it are shown as-is.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { askToSignIn } from './SignInSheet';
 import {
   View, Text, StyleSheet, TouchableOpacity, Image, Modal, TextInput, ScrollView,
   ActivityIndicator, Platform, useWindowDimensions,
@@ -69,7 +70,7 @@ function shapeComment(row: any): PostComment {
 }
 
 function goLogin() {
-  router.push('/(auth)/login' as any);
+  askToSignIn('like and comment on posts');
 }
 
 // ── Main block ───────────────────────────────────────────────────────────

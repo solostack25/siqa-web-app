@@ -6,13 +6,14 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { supabase } from '../lib/supabase';
 import { finishSocialSignIn } from '../lib/socialAuth';
-import { consumeSignupIntent, consumePendingInvite, INTENT_ROUTE } from '../lib/signupIntent';
+import { consumeSignupIntent, consumePendingInvite, consumeReturnTo, INTENT_ROUTE } from '../lib/signupIntent';
 import * as SplashScreen from 'expo-splash-screen';
 import { ThemeProvider, useTheme, DarkColors, LightColors } from '../lib/theme';
 import { Colors } from '../constants/colors';
 import { SearchProvider } from '../contexts/SearchContext';
 import { IS_MARKETPLACE_SITE, IS_DASHBOARD_SITE, isBlockedOnSite, isOffDashboard } from '../lib/site';
 import { ToastHost } from '../components/Toast';
+import { SignInSheetHost } from '../components/SignInSheet';
 import { TermsGate } from '../components/TermsGate';
 import { STRIPE_PUBLISHABLE_KEY } from '../lib/stripeKey';
 import { useOtaUpdates } from '../lib/useOtaUpdates';
@@ -74,7 +75,10 @@ function AppContent() {
           const provider = session?.user?.app_metadata?.provider;
           if (provider === 'google' || provider === 'apple') {
             const intent = consumeSignupIntent();
-            if (intent) router.replace(INTENT_ROUTE[intent] as any);
+            if (intent) { consumeReturnTo(); router.replace(INTENT_ROUTE[intent] as any); return; }
+            // Started from the sign-in sheet: back to the page they were on.
+            const back = consumeReturnTo();
+            if (back) router.replace(back as any);
           }
         }, 0);
       }
@@ -220,6 +224,7 @@ function AppContent() {
       {IS_MARKETPLACE_SITE || IS_DASHBOARD_SITE ? null : <PrayerBanner />}
       <TermsGate />
       <ToastHost />
+      <SignInSheetHost />
     </StripeProvider>
     </View>
   );

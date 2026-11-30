@@ -7,6 +7,31 @@ import { Platform } from 'react-native';
 
 export type SignupIntent = 'seller' | 'speaker' | 'org';
 
+const RETURN_KEY = 'siqa_return_to';
+const RETURN_MAX_AGE_MS = 30 * 60 * 1000;
+
+/** Page to come back to after an Apple/Google sign-in started from the sign-in sheet. */
+export function setReturnTo(path: string | null) {
+  if (Platform.OS !== 'web') return;
+  try {
+    if (path && /^\/(?!\/)/.test(path)) localStorage.setItem(RETURN_KEY, JSON.stringify({ path, at: Date.now() }));
+    else localStorage.removeItem(RETURN_KEY);
+  } catch {}
+}
+
+export function consumeReturnTo(): string | null {
+  if (Platform.OS !== 'web') return null;
+  try {
+    const raw = localStorage.getItem(RETURN_KEY);
+    if (!raw) return null;
+    localStorage.removeItem(RETURN_KEY);
+    const { path, at } = JSON.parse(raw) as { path: string; at: number };
+    return Date.now() - at < RETURN_MAX_AGE_MS && /^\/(?!\/)/.test(path) ? path : null;
+  } catch {
+    return null;
+  }
+}
+
 const KEY = 'siqa_signup_intent';
 const MAX_AGE_MS = 24 * 60 * 60 * 1000; // email confirmation can take a while
 

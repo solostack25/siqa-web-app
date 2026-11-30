@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, router } from 'expo-router';
 import { supabase } from '../../../lib/supabase';
+import { requireSignIn } from '../../../components/SignInSheet';
 import { useCheckoutOn } from '../../../lib/giving';
 import { useTheme, type AppColors } from '../../../lib/theme';
 import { Glyph } from '../../../components/Glyph';
@@ -200,22 +201,9 @@ function ProductDetailScreen() {
   }
 
   async function requireSignedIn() {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
-      if (Platform.OS === 'web') {
-        // The native "Sign in required" alert never showed on web, so
-        // clicks did nothing; send people straight to sign-in instead.
-        router.push('/(auth)/sign-in' as any);
-      } else {
-        Alert.alert('Sign in required', 'Sign in to buy or save items.', [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign In', onPress: () => router.push('/(auth)/sign-in' as any) },
-        ]);
-      }
-      return null;
-    }
-    return session.user.id;
+    return requireSignIn('buy or save items');
   }
+
 
   async function toggleFavorite() {
     if (!product) return;

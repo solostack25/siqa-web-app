@@ -12,6 +12,7 @@ import {
   Linking,
 } from 'react-native';
 import { useLocalSearchParams, router, useNavigation } from 'expo-router';
+import { askToSignIn } from '../../../components/SignInSheet';
 import { SpeakerLiveBanner } from '../../../components/LiveNow';
 import { useEffect, useMemo, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
@@ -242,7 +243,7 @@ function SpeakerProfileScreen() {
   async function toggleFollow() {
     if (!speaker || followBusy) return;
     if (!userId) {
-      router.push('/(auth)/sign-in' as any);
+      askToSignIn('follow speakers');
       return;
     }
     setFollowBusy(true);

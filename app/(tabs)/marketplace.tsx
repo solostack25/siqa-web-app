@@ -13,6 +13,7 @@ import {
   type NativeScrollEvent,
 } from 'react-native';
 import { useCallback, useEffect, useState } from 'react';
+import { askToSignIn } from '../../components/SignInSheet';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../../lib/supabase';
@@ -191,7 +192,7 @@ export default function MarketplaceScreen() {
 
   async function toggleFavorite(productId: string) {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) { router.push('/(auth)/sign-in' as any); return; }
+    if (!session?.user) { askToSignIn('save items'); return; }
     const on = favorites.has(productId);
     const flip = (add: boolean) => setFavorites(prev => {
       const next = new Set(prev);
@@ -230,7 +231,7 @@ export default function MarketplaceScreen() {
     const result = await addToCart(item, 1);
     setAddingId(null);
     if (!result.ok) {
-      if (result.reason === 'signed_out') router.push('/(auth)/sign-in' as any);
+      if (result.reason === 'signed_out') askToSignIn('add to your cart');
       else if (result.reason === 'error' && Platform.OS === 'web') window.alert("Couldn't add this to your cart. Please try again.");
       return;
     }

@@ -3,6 +3,7 @@
 // then "What did you get?" discussion.
 
 import { useEffect, useMemo, useState } from 'react';
+import { askToSignIn } from '../../../components/SignInSheet';
 import { View, Text, ScrollView, Pressable, ActivityIndicator, Platform, Image } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -95,7 +96,7 @@ function ChaiPostScreen() {
     if (!post) return;
     setVoteError(null);
     const r = await castVote(post.id, optionId);
-    if (r.error === 'signed_out') { router.push('/(auth)/sign-in' as any); return; }
+    if (r.error === 'signed_out') { askToSignIn('vote in Chai'); return; }
     if (r.error === 'locked') { setVoteAt(Date.now() - VOTE_CHANGE_MS); setNow(Date.now()); setVoteError('Your vote is locked in.'); return; }
     if (r.error) { setVoteError('That vote didn’t go through. Try again.'); return; }
     if (!myVote) { setVoteAt(Date.now()); setNow(Date.now()); }

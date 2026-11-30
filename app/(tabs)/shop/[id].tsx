@@ -23,6 +23,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { supabase } from '../../../lib/supabase';
+import { requireSignIn } from '../../../components/SignInSheet';
 import { DesktopShell, useIsDesktopWeb } from '../../../components/DesktopShell';
 import { Icon, type SiqaIconName } from '../../../components/Icon';
 import { Button, IconButton, Chip, ListRow, BottomSheet, OptionRow } from '../../../components/ui';
@@ -188,13 +189,9 @@ function ShopScreen() {
   }
 
   async function requireSignedIn() {
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
-      router.push('/(auth)/sign-in' as any);
-      return null;
-    }
-    return session.user.id;
+    return requireSignIn('follow shops and message sellers');
   }
+
 
   async function toggleFollow() {
     if (!shop) return;
