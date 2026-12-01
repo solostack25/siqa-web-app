@@ -33,11 +33,11 @@ on:
         description: Short note shown on expo.dev for this update
         required: false
       channel:
-        description: "production = App Store/Play builds; preview = test APKs / preview builds"
+        description: "both (default) = store builds and test APKs; production = App Store/Play builds only; preview = test APKs only"
         required: false
-        default: production
+        default: both
         type: choice
-        options: [production, preview]
+        options: [both, production, preview]
 
 concurrency:
   group: app-update
@@ -85,8 +85,13 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MSG_INPUT: ${{ github.event.inputs.message }}
-          CHANNEL: ${{ github.event.inputs.channel || 'production' }}
+          CHANNEL: ${{ github.event.inputs.channel || 'both' }}
         run: |
           MSG="$MSG_INPUT"
           if [ -z "$MSG" ]; then MSG=$(git log -1 --pretty=%s); fi
-          npx --yes eas-cli@latest update --channel "$CHANNEL" --environment "$CHANNEL" --platform all --message "$MSG" --non-interactive
+          # Every push reaches both store builds (production) and test APKs (preview).
+          if [ "$CHANNEL" = "both" ]; then CHANNELS="production preview"; else CHANNELS="$CHANNEL"; fi
+          for C in $CHANNELS; do
+            echo "Publishing to $C"
+            npx --yes eas-cli@latest update --channel "$C" --environment "$C" --platform all --message "$MSG" --non-interactive
+          done
