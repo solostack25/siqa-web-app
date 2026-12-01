@@ -44,6 +44,9 @@ export async function notificationPermission(): Promise<'granted' | 'denied' | '
 export async function requestNotificationPermission() {
   if (!N) return false;
   try {
+    // Android 13+ only shows the permission prompt once the app has a notification
+    // channel. Without this the request silently came back "denied" on Android.
+    await setup();
     const r = await N.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } });
     return r.status === 'granted';
   } catch { return false; }
