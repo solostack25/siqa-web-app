@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Siqa Home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Inter:wght@400;500;600;700&family=Noto+Kufi+Arabic:wght@700&display=swap">
+<style>
+@font-face{font-family:"Inter Tight";font-weight:700 800;src:url(data:font/ttf;base64,__INTERTIGHT__) format("truetype")}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0a0f1c;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{font-family:Inter,Roboto,system-ui,sans-serif;color:#edf1f7}
+#stage{position:absolute;width:1280px;height:800px;transform-origin:0 0;padding:36px 40px;display:flex;flex-direction:column;gap:28px}
+.tight{font-family:"Inter Tight",Inter,Roboto,sans-serif}
+header{height:44px;display:flex;align-items:center;justify-content:space-between}
+#logo{display:flex;align-items:center;gap:12px;cursor:pointer;border-radius:14px;padding:2px 6px 2px 2px;transition:background .3s}
+#logo.holding{background:#2b2618;transition:background 2s}
+.mark{width:40px;height:40px;border-radius:11px;background:#141c30;display:flex;align-items:center;justify-content:center;font-family:"Noto Kufi Arabic",sans-serif;font-weight:700;font-size:22px;color:#d4ac73;line-height:1}
+.word{font-family:Amiri,serif;font-weight:700;font-size:24px;color:#d4ac73}
+nav{display:flex;gap:4px;padding:4px;border-radius:999px;background:#141c30}
+nav button{height:44px;padding:0 24px;border-radius:999px;border:0;background:transparent;color:#9facc4;font:700 15px Inter,Roboto,sans-serif;display:flex;align-items:center;gap:8px}
+nav button.on{background:#edf1f7;color:#0a0f1c}
+nav button:active,.btn:active,#watch:active{transform:scale(.97)}
+nav svg,.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.meta{display:flex;align-items:center;gap:6px;color:#9facc4;font-size:15px;font-weight:500}
+main{flex:1;min-height:0;display:flex;gap:32px;overflow:hidden}
+#hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding-left:8px}
+#date{margin:0;font-size:17px;font-weight:500;color:#9facc4}
+.clockrow{display:flex;align-items:baseline;gap:14px}
+#clock{font-weight:800;font-size:176px;line-height:1;letter-spacing:-7px}
+#ampm{font-weight:700;font-size:36px;color:#9facc4}
+.nextrow{display:flex;align-items:center;gap:16px}
+#next-name{font-weight:700;font-size:34px;letter-spacing:-.5px}
+#next-in{background:#1b2438;color:#edf1f7;font-size:17px;font-weight:700;padding:8px 16px;border-radius:999px}
+#next-in.soon{background:#d4ac73;color:#0a0f1c;box-shadow:0 10px 24px rgba(0,0,0,.6)}
+#next-sub{margin:0;font-size:17px;color:#9facc4}
+aside{width:392px;display:flex;flex-direction:column;gap:16px;min-height:0;overflow:hidden}
+.card{background:#141c30;border-radius:20px;padding:22px 24px;box-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
+.lbl{font-size:13px;font-weight:500;color:#9facc4}
+#ayah-ar{margin:0;font-family:Amiri,serif;font-weight:700;font-size:28px;line-height:46px;color:#d4ac73;text-align:right;direction:rtl}
+#ayah-en{margin:0;font-size:17px;line-height:24px;font-weight:500}
+#watch{border:0;text-align:left;color:#edf1f7;font-family:inherit;cursor:pointer;flex-direction:row;align-items:center;gap:18px;padding:20px 22px}
+#watch>div:nth-child(2){flex:1;display:flex;flex-direction:column;gap:4px}
+#watch .chev{width:28px;height:28px;fill:none;stroke:#9facc4;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#watch h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.5px}
+#watch p{margin:0;font-size:15px;color:#9facc4;line-height:21px}
+.gemtile{width:56px;height:56px;border-radius:16px;background:#d4ac73;display:flex;align-items:center;justify-content:center}
+.gemtile svg{width:28px;height:28px;stroke:#0a0f1c;fill:none;stroke-width:2;stroke-linejoin:round}
+.cta{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 22px;border-radius:16px;background:#edf1f7;color:#0a0f1c;font-weight:700;font-size:16px;align-self:flex-start}
+#row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.pc{background:#141c30;border:1.5px solid #141c30;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px}
+.pc .pt{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:700;color:#9facc4}
+.ptime{font-family:"Inter Tight",Inter,sans-serif;font-weight:800;font-size:30px;line-height:36px;letter-spacing:-.5px}
+.ptime small{font-size:15px;font-weight:700;color:#9facc4;letter-spacing:0}
+.piq{font-size:13px;font-weight:500;color:#9facc4}
+.pc.next{background:#2b2618;border-color:#d4ac73;box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.pc.next .pt,.pc.next .piq,.pc.next small{color:#e6c290}
+.spk{width:18px;height:18px;fill:none;stroke:#7e89a3;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spk.on{stroke:#d4ac73}
+
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:28px}
+.scroll{overflow-y:auto;overflow-x:hidden;gap:14px;margin:0 -40px -36px;padding:0 40px 36px;-webkit-overflow-scrolling:touch}
+.gh{margin:10px 0 0;font-size:22px;font-weight:700;letter-spacing:-.3px}
+.ghero{display:flex;gap:32px;align-items:center;flex-shrink:0}
+.ghthumb{width:528px;height:297px;flex-shrink:0;border:0;padding:0;border-radius:20px;background:#1b2438;position:relative;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px rgba(0,0,0,.35)}
+.ghthumb img,.gthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.gplay{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:999px;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+.gplay svg{width:22px;height:22px}
+.gplay.big{width:88px;height:88px;margin:-44px 0 0 -44px}.gplay.big svg{width:36px;height:36px}
+.gbar{position:absolute;left:0;right:0;bottom:0;height:6px;background:#243049}.gbar i{display:block;height:100%;background:#d4ac73}
+.ghinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.ghinfo h2{margin:0;font-size:34px;line-height:40px;font-weight:800;letter-spacing:-1px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gspeak{display:flex;align-items:center;gap:10px;border:0;background:none;color:#9facc4;font:600 16px Inter,Roboto,sans-serif;padding:0;align-self:flex-start;min-height:44px}
+.gmeta{margin:0;font-size:15px;font-weight:500;color:#9facc4}
+.gbtns{display:flex;gap:12px}
+.gbtns .btn{display:inline-flex;align-items:center;gap:10px}.gbtns .btn svg{width:20px;height:20px}
+.gnote{margin:0;display:flex;align-items:center;gap:8px;font-size:13px;color:#9facc4}
+.gnote svg{width:16px;height:16px;fill:none;stroke:#d4ac73;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.grow{display:flex;gap:16px;overflow-x:auto;overflow-y:hidden;flex-shrink:0;margin:0 -40px;padding:2px 40px 8px;scrollbar-width:none}
+.grow::-webkit-scrollbar{display:none}
+.gcard{width:288px;flex-shrink:0;border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px;color:#edf1f7;font-family:inherit}
+.gcard.short{width:200px}
+.gthumb{aspect-ratio:16/9;border-radius:16px;background:#1b2438;position:relative;overflow:hidden}
+.gcard.short .gthumb{aspect-ratio:9/14}
+.gdur{position:absolute;right:10px;bottom:10px;padding:3px 8px;border-radius:8px;background:rgba(0,0,0,.65);font-size:12px;font-weight:600;color:#fff}
+.gtitle{font-size:16px;line-height:21px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gsp{font-size:14px;font-weight:500;color:#9facc4;margin-top:-4px}
+.gav{border-radius:999px;background:#243049;color:#d4ac73;display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;object-fit:cover}
+.speakers{gap:28px}
+.gspk{border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:10px;color:#edf1f7;font:700 15px Inter,Roboto,sans-serif;width:120px;text-align:center}
+.gfoot{padding:16px 0 4px}
+.gempty{margin:auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}.gempty p{margin:0;color:#9facc4}
+.sphead{display:flex;align-items:center;gap:28px}
+.spinfo{flex:1;min-width:0}.spinfo h1{margin:0 0 6px;font-size:40px;line-height:46px;font-weight:800;letter-spacing:-1.2px}
+.sphead .btn{display:inline-flex;align-items:center;gap:10px}.sphead .btn svg{width:20px;height:20px}
+.iconbtn{width:52px;height:52px;border-radius:999px;border:0;background:#141c30;color:#edf1f7;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.iconbtn svg,.pill svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.seg{display:flex;gap:4px;padding:4px;border-radius:999px;background:#141c30;align-self:flex-start}
+.seg button{height:44px;padding:0 22px;border:0;border-radius:999px;background:transparent;color:#9facc4;font:700 15px Inter,Roboto,sans-serif}
+.seg button[aria-checked=true]{background:#edf1f7;color:#0a0f1c}
+.ggrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 16px;align-content:start;margin:0 -40px -36px;padding:0 40px 36px}
+.ggrid .gcard,.ggrid .gcard.short{width:auto}
+#screen-player{position:absolute;inset:0;background:#000;z-index:5}
+#pl-video{position:absolute;inset:0}
+#pl-tap{position:absolute;inset:0}
+.pl-top,.pl-bottom{transition:opacity .35s}
+#screen-player.calm .pl-top,#screen-player.calm .pl-bottom{opacity:0;pointer-events:none}
+#pl-video iframe,#pl-video video{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.pl-top{position:absolute;left:0;right:0;top:0;height:104px;padding:26px 40px;background:rgba(0,0,0,.55);display:flex;align-items:center;gap:20px}
+.pill{height:52px;padding:0 20px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:700 15px Inter,Roboto,sans-serif;display:inline-flex;align-items:center;gap:8px;max-width:100%}
+.pl-titles{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;align-items:flex-start}
+#pl-title{font-size:24px;line-height:30px;font-weight:800;letter-spacing:-.4px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#pl-speaker{border:0;background:none;padding:0;color:rgba(255,255,255,.8);font:500 15px Inter,Roboto,sans-serif}
+.pl-chip{height:44px;padding:0 18px;border-radius:999px;background:rgba(212,172,115,.22);color:#f0d6ad;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.pl-chip svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.pl-bottom{position:absolute;left:0;right:0;bottom:0;padding:24px 40px 30px;background:rgba(0,0,0,.55);display:flex;flex-direction:column;gap:20px}
+.pl-scrub{display:flex;align-items:center;gap:18px;font-size:15px;font-weight:600;color:#fff}
+.pl-scrub span{width:72px}.pl-scrub span:last-child{text-align:right;color:rgba(255,255,255,.8)}
+#pl-track{flex:1;height:36px;display:flex;align-items:center;position:relative;cursor:pointer}
+#pl-track::before{content:"";position:absolute;left:0;right:0;height:8px;border-radius:999px;background:rgba(255,255,255,.25)}
+#pl-fill{position:relative;height:8px;border-radius:999px;background:#d4ac73;width:0}
+#pl-fill::after{content:"";position:absolute;right:-13px;top:-9px;width:26px;height:26px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.pl-ctrls{display:flex;align-items:center;justify-content:space-between}
+.pl-side{width:320px;display:flex}.pl-side.right{justify-content:flex-end}
+#pl-next span{white-space:nowrap}
+#pl-next span:nth-child(2){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.pl-mid{display:flex;align-items:center;gap:36px}
+.round{width:68px;height:68px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;display:flex;align-items:center;justify-content:center;position:relative}
+.round svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.round b{position:absolute;font-size:11px;font-weight:800;top:50%;left:50%;transform:translate(-50%,-30%)}
+.round.big{width:100px;height:100px;background:#fff;color:#0a0f1c;box-shadow:0 10px 24px rgba(0,0,0,.6)}
+.round.big svg{width:40px;height:40px;fill:currentColor;stroke:none}
+#pl-error{position:absolute;inset:0;background:rgba(10,15,28,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:20px}
+.round:active,.pill:active,.gcard:active,.gspk:active,.ghthumb:active{transform:scale(.97)}
+/* athan */
+#athan{position:fixed;inset:0;background:#0a0f1c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:20}
+#athan[hidden],#settings[hidden],[hidden]{display:none!important}
+#athan .mark{width:120px;height:120px;border-radius:30px;font-size:68px}
+#athan h1{margin:12px 0 0;font-size:64px;font-weight:800;letter-spacing:-1.5px}
+#athan p{margin:0;font-size:22px;color:#9facc4}
+.btn{height:54px;padding:0 32px;border-radius:16px;border:1px solid #222b40;background:#141c30;color:#edf1f7;font:700 16px Inter,Roboto,sans-serif}
+.btn.primary{background:#edf1f7;color:#0a0f1c;border:0;box-shadow:0 10px 24px rgba(0,0,0,.6)}
+/* ask */
+.askbtn{height:44px;padding:0 18px;border:0;border-radius:999px;background:#2b2618;color:#e6c290;font:700 15px Inter,Roboto,sans-serif;display:flex;align-items:center;gap:8px;margin-right:8px}
+.askbtn svg,.orb svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.askbtn svg{width:18px;height:18px}
+#ask{position:fixed;inset:0;background:rgba(5,8,16,.92);z-index:42;display:flex;align-items:center;justify-content:center}
+.askbox{position:relative;width:min(820px,94vw);max-height:92vh;overflow:auto;background:#141c30;border-radius:24px;padding:36px 40px 24px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.askclose{position:absolute;top:16px;right:16px}
+.askclose svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.orb{--lvl:0;width:112px;height:112px;border-radius:999px;border:0;background:#d4ac73;color:#0a0f1c;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .08s}
+.orb svg{width:46px;height:46px}
+.orb.live{transform:scale(calc(1 + var(--lvl) * .18));box-shadow:0 0 0 calc(8px + var(--lvl) * 26px) rgba(212,172,115,.18),0 10px 30px rgba(0,0,0,.5)}
+.askstatus{margin:4px 0 0;font-size:17px;color:#9facc4;min-height:24px}
+.askq{margin:0;font-size:20px;color:#9facc4;text-align:center;font-style:italic}
+.aska{margin:0;font-size:28px;line-height:38px;font-weight:700;text-align:center;letter-spacing:-.3px}
+.asksrc{display:flex;flex-direction:column;gap:8px;width:100%}
+.srcbtn{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;border:0;border-radius:14px;background:#1b2438;color:#edf1f7;text-align:left;font-family:inherit}
+.srcbtn b{display:block;font-size:16px;line-height:21px}.srcbtn small{display:block;font-size:14px;color:#9facc4;margin-top:2px}
+.srcplay{width:40px;height:40px;border-radius:999px;background:#edf1f7;color:#0a0f1c;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.srcplay svg{width:18px;height:18px}
+.askinput{display:flex;gap:10px;width:100%;margin-top:6px}.askinput input{flex:1}
+/* wifi */
+.net{border:0;background:none;color:#9facc4;display:flex;align-items:center;gap:8px;font:600 15px Inter,Roboto,sans-serif;padding:0 10px;height:44px;border-radius:999px;margin-right:10px}
+.net.offline{background:#2b2618;color:#e6c290;padding:0 16px}
+#wifi{position:fixed;inset:0;background:rgba(5,8,16,.88);z-index:45;display:flex;align-items:center;justify-content:center}
+.wbox{width:min(760px,94vw);max-height:90vh;background:#141c30;border-radius:20px;padding:26px 30px;display:flex;flex-direction:column;gap:16px}
+.whead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.whead h2{margin:0;font-size:28px;font-weight:800}.whead p{margin:4px 0 0}
+.wlist{overflow-y:auto;display:flex;flex-direction:column;gap:6px;min-height:200px;max-height:52vh}
+.wnet{display:flex;align-items:center;gap:14px;min-height:58px;padding:0 16px;border:0;border-radius:14px;background:#1b2438;color:#edf1f7;font:600 17px Inter,Roboto,sans-serif;text-align:left}
+.wnet:active{transform:scale(.99)}
+.wname{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcon{font-size:14px;color:#d4ac73}
+.wbars{width:24px;height:24px;flex-shrink:0}
+.wlock{width:20px;height:20px;fill:none;stroke:#9facc4;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+#wifi-join{position:fixed;inset:0;background:rgba(5,8,16,.7);display:flex;align-items:center;justify-content:center}
+#join-title{font-size:22px!important;font-weight:800!important}
+/* pin */
+#pin{position:fixed;inset:0;background:rgba(5,8,16,.9);z-index:40;display:flex;align-items:center;justify-content:center}
+.pinbox{background:#141c30;border-radius:20px;padding:28px 32px;display:flex;flex-direction:column;gap:16px;width:min(420px,90vw)}
+.pinbox p{margin:0;font-size:18px;font-weight:600}
+#pin-input{font-size:28px;letter-spacing:8px;text-align:center;height:60px}
+/* settings */
+#settings{position:fixed;inset:0;background:rgba(5,8,16,.85);z-index:30;display:flex;align-items:center;justify-content:center;-webkit-user-select:text;user-select:text}
+#settings form{width:min(920px,94vw);max-height:92vh;overflow:auto;background:#141c30;border-radius:20px;padding:28px 32px;display:flex;flex-direction:column;gap:18px;font-size:16px}
+#settings h2{margin:0;font-size:28px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:#9facc4}
+input,select{height:48px;border-radius:12px;border:1px solid #7e89a3;background:#1b2438;color:#edf1f7;padding:0 14px;font:500 16px Inter,Roboto,sans-serif}
+table{border-collapse:collapse;width:100%}
+td,th{padding:8px 6px;text-align:left;font-size:15px}
+th{color:#9facc4;font-weight:600}
+td input[type=number]{width:110px}
+input[type=checkbox]{width:26px;height:26px;accent-color:#d4ac73}
+.check{flex-direction:row;align-items:center;gap:12px;color:#edf1f7;font-size:16px}
+.aud{display:flex;align-items:center;gap:14px;flex-wrap:wrap;color:#9facc4;font-size:14px}
+.aud .btn{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;height:44px;color:#edf1f7;font-size:15px}
+.aud input{display:none}
+.hint{margin:0;color:#9facc4;font-size:13px}
+.actions{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="stage">
+  <header>
+    <div id="logo" role="button" aria-label="Siqa. Hold for 2 seconds to open settings"><div class="mark">ص</div><span class="word" lang="ar">صِقا</span></div>
+    <nav aria-label="Main">
+      <button class="on" id="nav-home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+      <button id="nav-gems"><svg viewBox="0 0 24 24" style="stroke:#d4ac73"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M12 21 8 9l4-6 4 6-4 12"/></svg>Gems</button>
+      <button id="nav-quran"><svg viewBox="0 0 24 24"><path d="M4 5.5C6.5 4 9.5 4 12 6c2.5-2 5.5-2 8-.5V19c-2.5-1.5-5.5-1.5-8 .5-2.5-2-5.5-2-8-.5z"/><path d="M12 6v13.5"/></svg>Quran</button>
+    </nav>
+    <div class="meta"><button id="ask-btn" class="askbtn" aria-label="Ask Siqa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>Ask Siqa</button><button id="net" class="net"><svg class="ic" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0"/><path d="M5 12.6a10 10 0 0 1 14 0"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><circle cx="12" cy="20" r="1"/></svg><span id="net-text"></span></button><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="city"></span></div>
+  </header>
+  <div id="screen-home" class="screen">
+  <main>
+    <section id="hero">
+      <p id="date"></p>
+      <div class="clockrow"><span id="clock" class="tight">--:--</span><span id="ampm" class="tight"></span></div>
+      <div class="nextrow"><span id="next-name" class="tight"></span><span id="next-in"></span></div>
+      <p id="next-sub"></p>
+    </section>
+    <aside>
+      <article class="card">
+        <span class="lbl">Ayah of the day</span>
+        <p id="ayah-ar" lang="ar"></p>
+        <p id="ayah-en"></p>
+        <span class="lbl" id="ayah-ref"></span>
+      </article>
+      <button class="card" id="watch">
+        <div class="gemtile"><svg viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M12 21 8 9l4-6 4 6-4 12"/></svg></div>
+        <div><h2 class="tight">Watch Gems</h2><p>Lectures and reminders from real speakers. Pauses for the athan.</p></div>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </aside>
+  </main>
+  <section id="row" aria-label="Today's prayer times"></section>
+  </div>
+  <div id="screen-gems" class="screen scroll" hidden></div>
+  <div id="screen-speaker" class="screen" hidden></div>
+  <div id="screen-player" hidden>
+    <div id="pl-video"></div>
+    <div id="pl-tap" aria-hidden="true"></div>
+    <div class="pl-top">
+      <button class="pill" id="pl-back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Gems</button>
+      <div class="pl-titles"><span id="pl-title" class="tight"></span><button id="pl-speaker"></button></div>
+      <span class="pl-chip"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg><span id="pl-prayer"></span></span>
+    </div>
+    <div class="pl-bottom">
+      <div class="pl-scrub"><span id="pl-cur">0:00</span><div id="pl-track" role="slider" aria-label="Video position"><i id="pl-fill"></i></div><span id="pl-dur"></span></div>
+      <div class="pl-ctrls">
+        <div class="pl-side"><button class="pill" id="pl-speed">Speed 1×</button></div>
+        <div class="pl-mid">
+          <button class="round" id="pl-rw" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><b>15</b></button>
+          <button class="round big" id="pl-toggle" aria-label="Pause"></button>
+          <button class="round" id="pl-ff" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><b>15</b></button>
+        </div>
+        <div class="pl-side right"><button class="pill" id="pl-next"><span>Up next:&nbsp;</span><span id="pl-next-title"></span><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button></div>
+      </div>
+    </div>
+    <div id="pl-error" hidden><p>This video can't play on the device.</p><button class="btn primary" id="pl-err-site">Open it on the full Siqa site</button></div>
+  </div>
+</div>
+
+<div id="athan" hidden>
+  <div class="mark">ص</div>
+  <p id="athan-kicker" style="font-size:18px;letter-spacing:2px;text-transform:uppercase;color:#d4ac73;margin-top:8px">Time for prayer</p><h1 class="tight" id="athan-name" style="margin-top:0"></h1>
+  <p id="athan-time"></p>
+  <p id="athan-sub" style="font-size:18px"></p>
+  <div style="display:flex;gap:12px;margin-top:24px"><button class="btn" id="athan-stop">Stop athan</button><button class="btn primary" id="athan-resume" hidden>Resume lecture</button></div>
+</div>
+
+<div id="pin" hidden>
+  <div class="pinbox">
+    <p id="pin-msg">Enter the settings PIN</p>
+    <input id="pin-input" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="Settings PIN">
+    <div class="actions"><button type="button" class="btn" id="pin-cancel">Cancel</button><button type="button" class="btn primary" id="pin-ok">Open settings</button></div>
+  </div>
+</div>
+
+<div id="ask" hidden>
+  <div class="askbox" role="dialog" aria-label="Ask Siqa">
+    <button class="iconbtn askclose" id="ask-close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button id="ask-orb" class="orb" aria-label="Tap to talk"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></button>
+    <p id="ask-status" class="askstatus" role="status"></p>
+    <p id="ask-q" class="askq"></p>
+    <p id="ask-a" class="aska tight"></p>
+    <div id="ask-src" class="asksrc"></div>
+    <div class="askinput"><input id="ask-text" placeholder="Or type a question" autocomplete="off"><button class="btn primary" id="ask-send">Ask</button></div>
+    <p class="hint" style="text-align:center">Siqa's assistant is AI. It points you to verified speakers and doesn't give religious rulings; for those, ask your local imam.</p>
+  </div>
+</div>
+
+<div id="wifi" hidden>
+  <div class="wbox">
+    <div class="whead"><div><h2 class="tight">Wi-Fi</h2><p id="wifi-state" class="hint"></p></div><button type="button" class="btn primary" id="wifi-close">Done</button></div>
+    <div id="wifi-list" class="wlist"></div>
+    <div class="actions" style="justify-content:flex-start"><button type="button" class="btn" id="wifi-rescan">Scan again</button><button type="button" class="btn" id="wifi-other">Other network</button><button type="button" class="btn" id="wifi-system">Android Wi-Fi settings</button></div>
+  </div>
+  <div id="wifi-join" hidden>
+    <div class="pinbox" style="width:min(560px,92vw)">
+      <p id="join-title"></p>
+      <label id="join-name-row">Network name<input id="join-name" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label id="join-sec-row">Security<select id="join-sec"><option value="wpa">WPA / WPA2</option><option value="wpa3">WPA3</option><option value="open">None</option></select></label>
+      <label id="join-pass-row">Password<input id="join-pass" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="check"><input type="checkbox" id="join-show"> Show password</label>
+      <p id="join-msg" class="hint" role="status"></p>
+      <div class="actions"><button type="button" class="btn" id="join-settings" hidden>Open Android Wi-Fi settings</button><button type="button" class="btn" id="join-cancel">Cancel</button><button type="button" class="btn primary" id="join-go">Join</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="settings" hidden>
+  <form>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 class="tight">Device settings</h2><button type="button" class="btn" id="settings-wifi">Wi-Fi</button></div>
+    <div class="grid">
+      <label>City<select name="city"></select></label>
+      <label>Masjid name (optional)<input name="masjid" placeholder="Shown next to iqamah times"></label>
+    </div>
+    <div class="grid" id="custom-loc" hidden>
+      <label>Latitude<input name="lat" inputmode="decimal"></label>
+      <label>Longitude<input name="lng" inputmode="decimal"></label>
+    </div>
+    <div class="grid">
+      <label>Calculation method<select name="method"></select></label>
+      <label>Asr<select name="madhab"><option value="shafi">Standard (Shafi'i, Maliki, Hanbali)</option><option value="hanafi">Hanafi</option></select></label>
+    </div>
+    <table>
+      <tr><th>Prayer</th><th>Iqamah (minutes after athan)</th><th>Play athan</th></tr>
+      <tr><td>Fajr</td><td><input type="number" name="iq_fajr" min="0" max="120"></td><td><input type="checkbox" name="ath_fajr"></td></tr>
+      <tr><td>Dhuhr</td><td><input type="number" name="iq_dhuhr" min="0" max="120"></td><td><input type="checkbox" name="ath_dhuhr"></td></tr>
+      <tr><td>Asr</td><td><input type="number" name="iq_asr" min="0" max="120"></td><td><input type="checkbox" name="ath_asr"></td></tr>
+      <tr><td>Maghrib</td><td><input type="number" name="iq_maghrib" min="0" max="120"></td><td><input type="checkbox" name="ath_maghrib"></td></tr>
+      <tr><td>Isha</td><td><input type="number" name="iq_isha" min="0" max="120"></td><td><input type="checkbox" name="ath_isha"></td></tr>
+    </table>
+    <div class="aud"><label class="btn" for="pick-main">Choose athan audio</label><input type="file" id="pick-main" accept="audio/*"><span id="aud-main"></span></div>
+    <div class="aud"><label class="btn" for="pick-fajr">Choose Fajr athan (optional)</label><input type="file" id="pick-fajr" accept="audio/*"><span id="aud-fajr"></span></div>
+    <div class="grid">
+      <label>Highlight the next prayer this many minutes before<input type="number" name="preMinutes" min="0" max="120"></label>
+      <label>Full Siqa site address<input name="gemsUrl" inputmode="url"></label>
+      <label>Hijri date adjustment (days)<select name="hijriAdjust"><option value="-2">−2</option><option value="-1">−1</option><option value="0">0</option><option value="1">+1</option><option value="2">+2</option></select></label>
+    </div>
+    <div id="native-only">
+      <label class="check"><input type="checkbox" name="kiosk"> Kiosk lock (keep Siqa Home on screen)</label>
+      <label class="check" style="margin-top:8px"><input type="checkbox" name="askEnabled"> Ask Siqa (tap-to-talk assistant)</label>
+      <p class="hint" id="owner-status"></p>
+      <div class="grid" style="margin-top:12px">
+        <label>Settings PIN (optional, numbers only)<input name="pin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+        <div style="display:flex;align-items:flex-end"><button type="button" class="btn" id="release-owner" hidden>Release device lock</button></div>
+      </div>
+      <div class="aud" style="margin-top:12px"><button type="button" class="btn" id="check-updates">Check for updates</button><span id="version"></span><span id="update-status" style="color:#d4ac73"></span></div>
+      <p class="hint">Hold the Siqa logo for 2 seconds to open these settings. If you set a PIN, write it down: without it, the only way out of full lockdown is a factory reset.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="sys-settings">Android settings</button>
+      <button type="button" class="btn" id="test-athan">Test athan</button>
+      <button type="button" class="btn" id="settings-cancel">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</div>
+<script>__APPJS__</script>
+</body>
+</html>

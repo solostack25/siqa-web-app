@@ -18,3 +18,7 @@ siqa-admin.html
 
 # Google Play upload key (never commit)
 google-service-account.json
+
+# Siqa Home tablet build outputs
+device/android/build/
+device/android/assets/index.html

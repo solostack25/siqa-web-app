@@ -1,0 +1,93 @@
+# Siqa Home tablet app (device/android): builds, signs and publishes the APK.
+# Tablets check the "device-latest" release and install new versions silently (device owner).
+#
+# You rarely need this: the tablet's SCREENS (device/web) are built into siqa.us/device on every
+# Vercel deploy and every tablet picks them up within ~5 minutes. Only native shell changes
+# (device/android) need a new APK.
+#
+# Needs two repo secrets (Settings → Secrets and variables → Actions):
+#   DEVICE_KEYSTORE_B64       base64 of siqa-home.keystore
+#   DEVICE_KEYSTORE_PASSWORD  its password
+# Every APK must be signed with that same keystore, or tablets refuse the update.
+
+name: Siqa Home APK
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'device/android/**'
+      - '.github/workflows/device-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: device-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check signing key
+        env:
+          KS: ${{ secrets.DEVICE_KEYSTORE_B64 }}
+          PW: ${{ secrets.DEVICE_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::Add the DEVICE_KEYSTORE_B64 and DEVICE_KEYSTORE_PASSWORD secrets first (see device/README.md)."
+            exit 1
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/siqa-home.keystore"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci --no-audit --no-fund --loglevel=error
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends aapt zipalign apksigner dalvik-exchange android-sdk-platform-23
+
+      - name: Build screens into the APK (used until the first download)
+        run: node device/web/build.mjs device/android/assets
+
+      - name: Build APK
+        env:
+          KEYSTORE: ${{ runner.temp }}/siqa-home.keystore
+          KEYSTORE_PASS: ${{ secrets.DEVICE_KEYSTORE_PASSWORD }}
+        run: |
+          # versionCode must always go up. 0.7 (the hand-built one) was 7.
+          VC=$((100 + GITHUB_RUN_NUMBER))
+          echo "VC=$VC" >> "$GITHUB_ENV"
+          VERSION_CODE=$VC VERSION_NAME="1.$GITHUB_RUN_NUMBER" device/android/build.sh
+
+      - name: Publish to tablets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="SiqaHome-$VC.apk"
+          cp device/android/build/SiqaHome.apk "$APK"
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/device-latest"
+          printf '{"apk":{"versionCode":%s,"versionName":"1.%s","url":"%s/%s","sha256":"%s"},"commit":"%s","publishedAt":"%s"}\n' \
+            "$VC" "$GITHUB_RUN_NUMBER" "$BASE" "$APK" "$SHA" "$GITHUB_SHA" "$(date -u +%FT%TZ)" > manifest.json
+          cat manifest.json
+          if ! gh release view device-latest >/dev/null 2>&1; then
+            gh release create device-latest --title "Siqa Home tablet (latest)" --notes "Published automatically by the Siqa Home APK workflow. Tablets read manifest.json from here." --latest=false --target "$GITHUB_SHA"
+          fi
+          gh release upload device-latest "$APK" --clobber
+          gh release upload device-latest manifest.json --clobber
+          cp "$APK" SiqaHome.apk && gh release upload device-latest SiqaHome.apk --clobber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: siqa-home-apk
+          path: SiqaHome-*.apk
