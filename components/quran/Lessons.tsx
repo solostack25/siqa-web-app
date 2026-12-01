@@ -1,0 +1,224 @@
+// The lesson for each level. Every lesson ends with the level's check.
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { C, Screen, TopBar, Btn, P, H, Arabic, Tajweed, Paper, Card, Pill, Loading, sans } from './ui';
+import { tvTile } from '../masjid/useTVFocus';
+import { LETTERS, RULES, syllables, ruleOfClass, EXAMPLE_SURAHS, type Level } from '../../lib/quran/curriculum';
+import { loadSurah } from '../../lib/quran/checks';
+import { ayahAudio, type Ayah, type Word } from '../../lib/quran/api';
+import { play, playLetter, stop } from '../../lib/quran/audio';
+import { getProgress } from '../../lib/quran/progress';
+
+const SET_INTRO: Record<string, string> = {
+  harakat: 'Short vowels sit above or below a letter. Fatha (a line above) gives "a", kasra (a line below) gives "i", damma (a small waw above) gives "u".',
+  sukun: 'A sukun (a small circle) means no vowel: stop on the letter. A shaddah (a small "w" shape) doubles the letter: say it twice, joined.',
+  tanween: 'Tanween is a doubled vowel mark that adds an "n" sound at the end: "an", "in", "un".',
+  madd: 'A vowel followed by its matching letter is stretched for 2 counts: fatha + alif = "aa", kasra + yaa = "ee", damma + waw = "oo".',
+};
+
+export function Lesson({ level, onBack, onCheck }: { level: Level; onBack: () => void; onCheck: () => void }) {
+  useEffect(() => () => stop(), []);
+  const footer = (
+    <Card tint={C.goldTint}>
+      <H>Ready?</H>
+      <P>Take the check for this level. Get 80% or more and you move on.</P>
+      <View style={{ flexDirection: 'row' }}><Btn big label="Take the check" onPress={onCheck} /></View>
+    </Card>
+  );
+  return (
+    <Screen>
+      <TopBar title={level.title} onBack={onBack} />
+      {level.kind === 'letters' ? <Letters letters={level.letters} /> : null}
+      {level.kind === 'syllables' ? <Syllables set={level.set} /> : null}
+      {level.kind === 'words' ? <Words surahs={level.surahs} /> : null}
+      {level.kind === 'ayat' ? <Reader surahs={level.surahs} /> : null}
+      {level.kind === 'rule' ? <RuleLesson ruleId={level.rule} /> : null}
+      {footer}
+    </Screen>
+  );
+}
+
+function Letters({ letters }: { letters: string[] }) {
+  const [sel, setSel] = useState(0);
+  const l = LETTERS.find((x) => x.ch === letters[sel])!;
+  const idx = LETTERS.indexOf(l);
+  return (
+    <>
+      <P>Tap a letter to hear it. Say it out loud after it plays.</P>
+      <Paper style={{ flexDirection: 'row', alignItems: 'center', gap: 30 }}>
+        <Arabic size={150} style={{ width: 200 }}>{l.ch}</Arabic>
+        <View style={{ flex: 1, gap: 8 }}>
+          <Text style={[sans(700), { fontSize: 40, color: C.paperInk }]}>{l.name}</Text>
+          <Text style={[sans(500), { fontSize: 22, color: C.paperInk2 }]}>{l.hint}</Text>
+          <View style={{ flexDirection: 'row', marginTop: 10 }}><Btn big icon="🔊" label="Hear it" onPress={() => playLetter(idx, l.ch)} isDefault /></View>
+        </View>
+      </Paper>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+        {letters.map((ch, i) => (
+          <Pressable key={ch} {...tvTile()} accessibilityRole="button" accessibilityLabel={LETTERS.find((x) => x.ch === ch)!.name}
+            onPress={() => { setSel(i); const k = LETTERS.findIndex((x) => x.ch === ch); playLetter(k, ch); }}
+            style={({ focused, hovered }: any) => ({ width: 120, height: 120, borderRadius: 24, backgroundColor: i === sel ? C.goldTint : C.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: i === sel || focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
+            <Arabic size={64} color={i === sel ? C.goldInk : C.paperInk}>{ch}</Arabic>
+          </Pressable>
+        ))}
+      </View>
+      <P size={16}>Letter sounds use this device's Arabic voice for now.</P>
+    </>
+  );
+}
+
+function Syllables({ set }: { set: 'harakat' | 'sukun' | 'tanween' | 'madd' }) {
+  const all = useMemo(() => syllables(set), [set]);
+  const [reveal, setReveal] = useState(false);
+  return (
+    <>
+      <Card><P size={22} color={C.ink}>{SET_INTRO[set]}</P></Card>
+      <P>Read each one out loud. {reveal ? '' : 'Then tap "Show sounds" to check yourself.'}</P>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+        {all.map((s, i) => (
+          <View key={i} style={{ width: 150, borderRadius: 22, backgroundColor: C.paper, alignItems: 'center', paddingVertical: 8 }}>
+            <Arabic size={56}>{s.ar}</Arabic>
+            <Text style={[sans(700), { fontSize: 22, color: reveal ? C.paperInk2 : 'transparent' }]}>{s.en}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row' }}><Btn kind="ghost" label={reveal ? 'Hide sounds' : 'Show sounds'} onPress={() => setReveal(!reveal)} isDefault /></View>
+    </>
+  );
+}
+
+function Words({ surahs }: { surahs: number[] }) {
+  const [words, setWords] = useState<Word[] | null>(null);
+  useEffect(() => { Promise.all(surahs.map(loadSurah)).then((a) => {
+    const seen = new Set<string>(); setWords(a.flat().flatMap((x) => x.words).filter((w) => (seen.has(w.text) ? false : (seen.add(w.text), true))).slice(0, 40));
+  }, () => setWords([])); }, []);
+  const [show, setShow] = useState(false);
+  if (!words) return <Loading />;
+  return (
+    <>
+      <P>Try reading each word on your own first. Tap it to hear it.</P>
+      <View style={{ flexDirection: 'row' }}><Btn kind="ghost" label={show ? 'Hide sounds and meanings' : 'Show sounds and meanings'} onPress={() => setShow(!show)} isDefault /></View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+        {words.map((w, i) => (
+          <Pressable key={i} {...tvTile()} onPress={() => w.audio && play(w.audio)} accessibilityRole="button" accessibilityLabel={w.translit}
+            style={({ focused, hovered }: any) => ({ minWidth: 170, borderRadius: 22, backgroundColor: C.paper, alignItems: 'center', padding: 12, borderWidth: 4, borderColor: focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
+            <Arabic size={48}>{w.text}</Arabic>
+            {show ? <Text style={[sans(700), { fontSize: 18, color: C.paperInk }]}>{w.translit}</Text> : null}
+            {show ? <Text style={[sans(500), { fontSize: 15, color: C.paperInk2 }]} numberOfLines={1}>{w.meaning}</Text> : null}
+          </Pressable>
+        ))}
+      </View>
+    </>
+  );
+}
+
+/** Listen and follow: plays each ayah and highlights it. Tap any word to hear it alone. */
+export function Reader({ surahs, colors = false }: { surahs: number[]; colors?: boolean }) {
+  const [n, setN] = useState(surahs[0]);
+  const [ayat, setAyat] = useState<Ayah[] | null>(null);
+  const [audio, setAudio] = useState<Record<string, string>>({});
+  const [cur, setCur] = useState<number | null>(null);
+  const [tajweed, setTajweed] = useState(colors);
+  const { reciter, translit } = getProgress();
+
+  useEffect(() => {
+    setAyat(null); stop(); setCur(null);
+    loadSurah(n).then(setAyat, () => setAyat([]));
+    ayahAudio(reciter, n).then(setAudio, () => setAudio({}));
+  }, [n]);
+
+  const playFrom = async (k: number) => {
+    if (!ayat) return;
+    for (let j = k; j < ayat.length; j++) {
+      setCur(j);
+      const u = audio[ayat[j].key];
+      if (!u || !(await play(u))) break;
+    }
+    setCur(null);
+  };
+
+  return (
+    <>
+      {surahs.length > 1 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {surahs.map((s) => <Btn key={s} kind={s === n ? 'primary' : 'ghost'} label={NAMES[s] ?? `Surah ${s}`} onPress={() => setN(s)} />)}
+        </View>
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
+        <Btn big icon="▶" label={cur === null ? 'Play and follow' : 'Stop'} onPress={() => (cur === null ? playFrom(0) : (stop(), setCur(null)))} isDefault />
+        <Btn kind="ghost" label={tajweed ? 'Tajweed colors on' : 'Tajweed colors off'} onPress={() => setTajweed(!tajweed)} />
+      </View>
+      {!ayat ? <Loading /> : ayat.map((a, j) => (
+        <Paper key={a.key} style={{ borderWidth: 4, borderColor: cur === j ? C.gold : 'transparent', gap: 6 }}>
+          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14 }}>
+            {a.words.map((w, k) => (
+              <Pressable key={k} onPress={() => w.audio && play(w.audio)} accessibilityLabel={w.translit} style={{ alignItems: 'center' }}>
+                {tajweed ? <Tajweed markup={w.tajweed} size={46} /> : <Arabic size={46}>{w.text}</Arabic>}
+                {translit ? <Text style={[sans(500), { fontSize: 15, color: C.paperInk2, marginTop: -8 }]}>{w.translit}</Text> : null}
+              </Pressable>
+            ))}
+            <Arabic size={34} color={C.paperInk2}>{'۝' + toArabicNum(a.number)}</Arabic>
+          </View>
+          <Text style={[sans(500), { fontSize: 18, lineHeight: 26, color: C.paperInk2, textAlign: 'center' }]}>{a.translation}</Text>
+          <View style={{ alignItems: 'center' }}>
+            <Pressable {...tvTile()} onPress={() => playFrom(j)} accessibilityRole="button" accessibilityLabel={`Play from ayah ${a.number}`}
+              style={({ focused }: any) => ({ paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999, borderWidth: 2, borderColor: focused ? C.gold : '#d9cfb8', outlineStyle: 'none' } as any)}>
+              <Text style={[sans(700), { fontSize: 16, color: C.paperInk2 }]}>▶ From here</Text>
+            </Pressable>
+          </View>
+        </Paper>
+      ))}
+    </>
+  );
+}
+
+function RuleLesson({ ruleId }: { ruleId: string }) {
+  const rule = RULES.find((r) => r.id === ruleId)!;
+  const [examples, setExamples] = useState<Word[] | null>(null);
+  const [ayah, setAyah] = useState<Ayah | null>(null);
+  useEffect(() => {
+    Promise.all(EXAMPLE_SURAHS.slice(0, 10).map((n) => loadSurah(n).catch(() => [] as Ayah[]))).then((all) => {
+      const ayat = all.flat();
+      const has = (w: Word) => Array.from(w.tajweed.matchAll(/<tajweed class=([a-z_\-]+)>/g)).some((m) => ruleOfClass(m[1])?.id === rule.id);
+      const seen = new Set<string>();
+      setExamples(ayat.flatMap((a) => a.words).filter((w) => has(w) && !seen.has(w.text) && (seen.add(w.text), true)).slice(0, 12));
+      setAyah(ayat.find((a) => a.words.filter(has).length >= 2) ?? ayat.find((a) => a.words.some(has)) ?? null);
+    });
+  }, [ruleId]);
+  return (
+    <>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 22, height: 22, borderRadius: 999, backgroundColor: rule.color }} />
+          <H>{rule.name}</H>
+        </View>
+        <P size={22} color={C.ink}>{rule.what}</P>
+        <Pill label="How to read it" />
+        <P size={22} color={C.ink}>{rule.how}</P>
+      </Card>
+      <H>Examples from short surahs</H>
+      <P>Only this rule is colored. Tap a word to hear it.</P>
+      {!examples ? <Loading /> : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+          {examples.map((w, i) => (
+            <Pressable key={i} {...tvTile(i === 0)} onPress={() => w.audio && play(w.audio)} accessibilityRole="button" accessibilityLabel={w.translit}
+              style={({ focused, hovered }: any) => ({ minWidth: 170, borderRadius: 22, backgroundColor: C.paper, alignItems: 'center', padding: 12, borderWidth: 4, borderColor: focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
+              <Tajweed markup={w.tajweed} size={52} only={rule.classes} />
+              <Text style={[sans(600), { fontSize: 16, color: C.paperInk2 }]}>{w.translit}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {ayah ? (
+        <>
+          <H>In a full ayah</H>
+          <Paper><Tajweed markup={ayah.tajweed} size={48} only={rule.classes} /></Paper>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+export const toArabicNum = (n: number) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+export const NAMES: Record<number, string> = { 1: 'Al-Fatiha', 112: 'Al-Ikhlas', 113: 'Al-Falaq', 114: 'An-Nas' };

@@ -1,0 +1,96 @@
+// Quran content for Learn Quran. Text, word-by-word data, tajweed markup and audio
+// come from the Quran.com / Quran Foundation API through our `quran` edge function.
+
+const FN = 'https://eixlmylbqqrfazjlgxcz.supabase.co/functions/v1/quran';
+export const WORD_AUDIO = 'https://audio.qurancdn.com/';
+
+/** Reciters learners can pick. Husary Muallim is the teaching recitation (slow, clear). */
+export const RECITERS = [
+  { id: 12, name: 'Al-Husary (teaching)', note: 'Slow and clear, made for learners' },
+  { id: 6, name: 'Al-Husary', note: 'Measured murattal' },
+  { id: 7, name: 'Mishary Alafasy', note: 'Popular, a little faster' },
+] as const;
+export const SAHEEH = 20; // Saheeh International translation
+
+export type Word = { position: number; text: string; audio: string | null; meaning: string; translit: string; tajweed: string };
+export type Ayah = { key: string; number: number; text: string; tajweed: string; words: Word[]; translation: string };
+export type Chapter = { id: number; name: string; arabic: string; meaning: string; verses: number };
+
+const mem = new Map<string, Promise<any>>();
+function get(path: string, params: Record<string, string | number> = {}) {
+  const q = new URLSearchParams({ path, ...Object.fromEntries(Object.entries(params).map(([k, v]) => [k, String(v)])) });
+  const url = `${FN}?${q}`;
+  if (!mem.has(url)) {
+    const p = (async () => {
+      const cacheKey = 'siqa_quran_' + q.toString();
+      try {
+        const r = await fetch(url);
+        if (!r.ok) throw new Error(String(r.status));
+        const j = await r.json();
+        try { localStorage.setItem(cacheKey, JSON.stringify(j)); } catch {}
+        return j;
+      } catch (e) {
+        // Offline: use what we saved last time.
+        try { const c = localStorage.getItem(cacheKey); if (c) return JSON.parse(c); } catch {}
+        mem.delete(url);
+        throw e;
+      }
+    })();
+    mem.set(url, p);
+  }
+  return mem.get(url)!;
+}
+
+export async function chapters(): Promise<Chapter[]> {
+  const j = await get('chapters', { language: 'en' });
+  return (j.chapters as any[]).map((c) => ({ id: c.id, name: c.name_simple, arabic: c.name_arabic, meaning: c.translated_name?.name ?? '', verses: c.verses_count }));
+}
+
+const stripTags = (s: string) => s.replace(/<sup[^>]*>.*?<\/sup>/g, '').replace(/<[^>]+>/g, '');
+
+/** Splits a verse's tajweed markup into one chunk per word (the end-of-ayah number is dropped). */
+function tajweedWords(markup: string): string[] {
+  const clean = markup.replace(/<span class=end>[^<]*<\/span>/g, '').trim();
+  // Spaces inside tags ("<tajweed class=…>") aren't word breaks.
+  return clean.replace(/<[^>]+>/g, (t) => t.replace(/ /g, '\u0001')).split(/\s+/).map((w) => w.replace(/\u0001/g, ' '));
+}
+
+export async function surah(ch: number): Promise<Ayah[]> {
+  const out: Ayah[] = [];
+  let page = 1;
+  for (;;) {
+    const j = await get(`verses/by_chapter/${ch}`, {
+      words: 'true', word_fields: 'text_uthmani', fields: 'text_uthmani,text_uthmani_tajweed',
+      translations: SAHEEH, per_page: 50, page,
+    });
+    for (const v of j.verses as any[]) {
+      const raw = (v.words as any[]).filter((w) => w.char_type_name === 'word');
+      let tj = tajweedWords(v.text_uthmani_tajweed ?? '');
+      // Never color the wrong word: if the markup doesn't line up one-to-one, show it uncolored.
+      if (tj.length !== raw.length) tj = [];
+      const words = raw.map((w, i) => ({
+        position: w.position, text: w.text_uthmani ?? w.text, audio: w.audio_url ? WORD_AUDIO + w.audio_url : null,
+        meaning: w.translation?.text ?? '', translit: w.transliteration?.text ?? '', tajweed: tj[i] ?? (w.text_uthmani ?? w.text),
+      }));
+      out.push({
+        key: v.verse_key, number: v.verse_number, text: v.text_uthmani, tajweed: v.text_uthmani_tajweed ?? v.text_uthmani,
+        words, translation: stripTags(v.translations?.[0]?.text ?? ''),
+      });
+    }
+    const next = j.pagination?.next_page;
+    if (!next) break;
+    page = next;
+  }
+  return out;
+}
+
+/** verse_key → full audio URL for one reciter and surah. */
+export async function ayahAudio(reciter: number, ch: number): Promise<Record<string, string>> {
+  const j = await get(`recitations/${reciter}/by_chapter/${ch}`, { per_page: 300 });
+  const map: Record<string, string> = {};
+  for (const a of j.audio_files as any[]) {
+    const u: string = a.url;
+    map[a.verse_key] = u.startsWith('//') ? 'https:' + u : u.startsWith('http') ? u : 'https://verses.quran.com/' + u;
+  }
+  return map;
+}

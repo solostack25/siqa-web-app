@@ -4,6 +4,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Image, Pressable, ScrollView, Platform } from 'react-native';
+import { useRouter } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { font } from '../../lib/ds';
 import { TVStage } from './TVStage';
@@ -40,6 +41,7 @@ export function HomeTV({ data, now }: { data: HomeData; now: Date }) {
   const [halaqas, setHalaqas] = useState<Halaqa[]>([]);
   const [salah, setSalah] = useState<{ s: MasjidSettings; masjid: string } | null>(null);
   const [playing, setPlaying] = useState<Playing>(null);
+  const router = useRouter();
 
   const load = useCallback(async () => {
     const spk = data.following_speakers ?? [];
@@ -102,6 +104,15 @@ export function HomeTV({ data, now }: { data: HomeData; now: Date }) {
           <Text style={[disp(), { fontSize: 64, color: C.ink, letterSpacing: -2 }]}>{fmtTime(now, tz, false)}</Text>
         </View>
 
+        <Row title="Learn">
+          <Tile w={560} isDefault={!live.length} onPress={() => router.push('/quran?device=1' as any)} label="Learn Quran">
+            <View style={{ height: 200, backgroundColor: C.goldTint, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: C.gold, fontSize: 84, fontFamily: '"Amiri Quran", "Scheherazade New", serif' } as any}>القرآن</Text>
+            </View>
+            <TileText title="Learn Quran" sub="Read · Tajweed · Memorize" />
+          </Tile>
+        </Row>
+
         {live.length ? (
           <Row title="Live now">
             {live.map((l, i) => (
@@ -131,8 +142,8 @@ export function HomeTV({ data, now }: { data: HomeData; now: Date }) {
           </Row>
         ) : null}
 
-        {following.length ? <VideoRow title="From people you follow" videos={following} onPlay={(v) => setPlaying({ kind: 'video', v })} firstDefault={!live.length} /> : null}
-        <VideoRow title="Lectures" videos={lectures} onPlay={(v) => setPlaying({ kind: 'video', v })} firstDefault={!live.length && !following.length} />
+        {following.length ? <VideoRow title="From people you follow" videos={following} onPlay={(v) => setPlaying({ kind: 'video', v })} firstDefault={false} /> : null}
+        <VideoRow title="Lectures" videos={lectures} onPlay={(v) => setPlaying({ kind: 'video', v })} firstDefault={false} />
 
         <View style={{ paddingHorizontal: 72, paddingTop: 24 }}>
           <Text style={[sans(500), { fontSize: 20, color: C.ink2 }]}>Follow masjids and speakers in the Siqa app on your phone, and they show up here.</Text>
