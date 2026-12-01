@@ -8,16 +8,13 @@
 
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import {
-  PRAYERS, addDays, dayKey, loadPrayerSettings, onPrayerSettingsChange, prayerName, timesFor,
-  type PrayerSettings,
-} from './prayer';
-import { getSalahLog, loadSalahLog, onSalahLogChange } from './salahLog';
+import { loadPrayerSettings, onPrayerSettingsChange } from './prayer';
+import { loadSalahLog, onSalahLogChange } from './salahLog';
+import { buildWidgetPayload } from './salahWidgetPayload';
 
 const APP_GROUP = 'group.com.solostack.siqa';
 const KEY = 'salah_times';
 const WIDGET_KIND = 'SalahWidget';
-const DAYS = 30;
 
 // Builds from before the widget shipped don't have the native module; never crash on them.
 let Storage: typeof import('@bacons/apple-targets').ExtensionStorage | null = null;
@@ -27,34 +24,6 @@ try {
   }
 } catch { Storage = null; }
 
-type Item = { d: string; k: string; n: string; t: number };
-
-function build(s: PrayerSettings, now: Date): string {
-  if (!s.location) return JSON.stringify({ v: 1, loc: null, items: [], done: {} });
-  const items: Item[] = [];
-  // Start at yesterday so the widget always has the full prayer day it's in.
-  for (let i = -1; i < DAYS; i++) {
-    const day = addDays(now, i);
-    const t = timesFor(day, s);
-    if (!t) break;
-    for (const p of PRAYERS) {
-      items.push({ d: dayKey(day), k: p, n: prayerName(p, day), t: Math.floor(t[p].getTime() / 1000) });
-    }
-  }
-  // Prayers checked off in the Salah Tracker, for yesterday through tomorrow.
-  const log = getSalahLog();
-  const done: Record<string, string[]> = {};
-  for (let i = -1; i <= 1; i++) {
-    const k = dayKey(addDays(now, i));
-    const prayed = PRAYERS.filter(p => {
-      const st = log[k]?.[p]?.status;
-      return st === 'on_time' || st === 'late';
-    });
-    if (prayed.length) done[k] = prayed;
-  }
-  return JSON.stringify({ v: 1, loc: s.location.label ?? null, items, done });
-}
-
 let last: string | null = null;
 let storage: InstanceType<NonNullable<typeof Storage>> | null = null;
 
@@ -63,7 +32,7 @@ export async function syncPrayerWidget() {
   try {
     const s = await loadPrayerSettings();
     await loadSalahLog();
-    const payload = build(s, new Date());
+    const payload = buildWidgetPayload(s, new Date());
     if (payload === last) return;
     storage ??= new Storage(APP_GROUP);
     storage.set(KEY, payload);

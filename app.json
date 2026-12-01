@@ -53,6 +53,25 @@
     "plugins": [
       "expo-router",
       "expo-apple-authentication",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "SalahWidget",
+              "label": "Siqa Salah",
+              "description": "Next prayer and today's times, with your Salah Tracker checkmarks",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetCategory": "home_screen",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
       "expo-font",
       [
         "@stripe/stripe-react-native",
