@@ -104,6 +104,7 @@ export default function PrayerScreen() {
             <Button label="Qibla" icon="compass-outline" variant="secondary" size="md" grow onPress={() => router.push('/qibla' as any)} />
             <Button label="Travel mode" icon="car-outline" variant="secondary" size="md" grow onPress={() => router.push('/travel' as any)} />
           </View>
+          <Button label="Learn Quran" icon="library-outline" variant="secondary" size="md" onPress={() => router.push('/quran' as any)} />
 
           {!ready ? null : !s.location ? (
             <View style={{ gap: space[3], padding: space[5], borderRadius: radius.xl, backgroundColor: c.surfaceSoft }}>

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { C, Screen, TopBar, Btn, P, H, Arabic, Paper, Card, Bar, Loading, Pill, sans } from './ui';
+import { C, Screen, TopBar, Btn, P, H, Arabic, Paper, Card, Bar, Loading, Pill, useCompact, sans } from './ui';
 import { tvTile } from '../masjid/useTVFocus';
 import { HIFZ_ORDER } from '../../lib/quran/curriculum';
 import { chapters, ayahAudio, type Ayah, type Chapter } from '../../lib/quran/api';
@@ -21,6 +21,7 @@ export function useChapters() {
 export function HifzList({ onBack, onOpen }: { onBack: () => void; onOpen: (n: number) => void }) {
   const { s } = useProgress();
   const ch = useChapters();
+  const compact = useCompact();
   if (!ch) return <Screen><TopBar title="Memorize" onBack={onBack} /><Loading /></Screen>;
   const byId = new Map(ch.map((c) => [c.id, c]));
   const nextUp = HIFZ_ORDER.find((n) => !s.hifz[n]?.done);
@@ -34,7 +35,7 @@ export function HifzList({ onBack, onOpen }: { onBack: () => void; onOpen: (n: n
           const h = s.hifz[n];
           const learned = h ? Object.values(h.ayat).filter((v) => v >= 2).length : 0;
           return (
-            <Card key={n} onPress={() => onOpen(n)} label={c.name} isDefault={n === nextUp} style={{ width: 250, padding: 20 }}
+            <Card key={n} onPress={() => onOpen(n)} label={c.name} isDefault={n === nextUp} style={{ width: compact ? '48%' : 250, padding: compact ? 14 : 20 }}
               tint={h?.done ? C.goodTint : n === nextUp ? C.goldTint : C.panel}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Text style={[sans(700), { fontSize: 15, color: C.ink2 }]}>{n}</Text>

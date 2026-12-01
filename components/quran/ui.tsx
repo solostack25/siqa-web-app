@@ -2,6 +2,7 @@
 // Built for the Siqa tablet and TV box (touch or remote), works in any browser too.
 
 import React, { useEffect } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Text, Pressable, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { font } from '../../lib/ds';
 import { tvTile } from '../masjid/useTVFocus';
@@ -28,9 +29,15 @@ export function useQuranFonts() {
 }
 
 export function useWide() { const { width } = useWindowDimensions(); return width >= 900; }
+/** Phones: tighter spacing and smaller type. */
+export function useCompact() { const { width } = useWindowDimensions(); return width < 700; }
+/** Scales a tablet-sized number down for phones. */
+export function useFit() { const compact = useCompact(); return (n: number) => (compact ? Math.round(n * 0.74) : n); }
 
 export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
-  const inner = <View style={{ width: '100%', maxWidth: 1120, alignSelf: 'center', paddingHorizontal: 28, paddingTop: 24, paddingBottom: 60, gap: 22 }}>{children}</View>;
+  const compact = useCompact();
+  const insets = useSafeAreaInsets();
+  const inner = <View style={{ width: '100%', maxWidth: 1120, alignSelf: 'center', paddingHorizontal: compact ? 16 : 28, paddingTop: (compact ? 12 : 24) + insets.top, paddingBottom: 60 + insets.bottom, gap: compact ? 16 : 22 }}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, minHeight: '100%' as any }}>
       {scroll ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
@@ -38,31 +45,34 @@ export function Screen({ children, scroll = true }: { children: React.ReactNode;
   );
 }
 
-export function Btn({ label, onPress, kind = 'primary', big, isDefault, icon, disabled, flex }: {
-  label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'good' | 'bad' | 'quiet'; big?: boolean; isDefault?: boolean; icon?: string; disabled?: boolean; flex?: boolean;
+export function Btn({ label, onPress, kind = 'primary', big, isDefault, icon, disabled, flex, iconOnly }: {
+  iconOnly?: boolean; label: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'good' | 'bad' | 'quiet'; big?: boolean; isDefault?: boolean; icon?: string; disabled?: boolean; flex?: boolean;
 }) {
+  const compact = useCompact();
+  if (compact) big = false;
   const bg = { primary: C.gold, ghost: C.panel2, good: C.good, bad: C.bad, quiet: 'transparent' }[kind];
   const ink = kind === 'primary' || kind === 'good' ? '#141109' : kind === 'bad' ? '#fff' : C.ink;
   return (
     <Pressable onPress={disabled ? undefined : onPress} accessibilityRole="button" accessibilityLabel={label} {...tvTile(isDefault)}
       style={({ focused, hovered, pressed }: any) => ({
-        minHeight: big ? 76 : 60, paddingHorizontal: big ? 34 : 24, borderRadius: 999, backgroundColor: bg,
+        minHeight: big ? 76 : compact ? 50 : 60, paddingHorizontal: big ? 34 : compact ? 18 : 24, borderRadius: 999, backgroundColor: bg,
         alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10, opacity: disabled ? 0.4 : pressed ? 0.85 : 1,
         borderWidth: 3, borderColor: focused || hovered ? C.ink : kind === 'quiet' ? C.line : 'transparent',
         flex: flex ? 1 : undefined, outlineStyle: 'none',
       } as any)}>
       {icon ? <Text style={{ fontSize: big ? 26 : 22, color: ink }}>{icon}</Text> : null}
-      <Text style={[sans(700), { fontSize: big ? 24 : 20, color: ink }]}>{label}</Text>
+      {iconOnly ? null : <Text style={[sans(700), { fontSize: big ? 24 : compact ? 17 : 20, color: ink }]}>{label}</Text>}
     </Pressable>
   );
 }
 
 export function Card({ children, onPress, label, isDefault, tint, style }: { children: React.ReactNode; onPress?: () => void; label?: string; isDefault?: boolean; tint?: string; style?: any }) {
-  if (!onPress) return <View style={[{ backgroundColor: tint ?? C.panel, borderRadius: 26, padding: 26, gap: 10 }, style]}>{children}</View>;
+  const pad = useCompact() ? 18 : 26;
+  if (!onPress) return <View style={[{ backgroundColor: tint ?? C.panel, borderRadius: 22, padding: pad, gap: 10 }, style]}>{children}</View>;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} {...tvTile(isDefault)}
       style={({ focused, hovered, pressed }: any) => [{
-        backgroundColor: tint ?? C.panel, borderRadius: 26, padding: 26, gap: 10,
+        backgroundColor: tint ?? C.panel, borderRadius: 22, padding: pad, gap: 10,
         borderWidth: 3, borderColor: focused || hovered ? C.gold : 'transparent', opacity: pressed ? 0.9 : 1, outlineStyle: 'none',
       } as any, style]}>
       {children}
@@ -71,23 +81,27 @@ export function Card({ children, onPress, label, isDefault, tint, style }: { chi
 }
 
 export function TopBar({ title, onBack, right }: { title: string; onBack?: () => void; right?: React.ReactNode }) {
+  const compact = useCompact();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-      {onBack ? <Btn label="Back" icon="‹" kind="ghost" onPress={onBack} /> : null}
-      <Text style={[disp(), { flex: 1, fontSize: 34, color: C.ink, letterSpacing: -0.5 }]} numberOfLines={1}>{title}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 10 : 16 }}>
+      {onBack ? <Btn label="Back" iconOnly={compact} icon="‹" kind="ghost" onPress={onBack} /> : null}
+      <Text style={[disp(), { flex: 1, fontSize: compact ? 24 : 34, color: C.ink, letterSpacing: -0.5 }]} numberOfLines={compact ? 2 : 1}>{title}</Text>
       {right}
     </View>
   );
 }
 
-export function H({ children, size = 26 }: { children: React.ReactNode; size?: number }) {
+export function H({ children, size: s0 = 26 }: { children: React.ReactNode; size?: number }) {
+  const size = useCompact() ? Math.max(18, Math.round(s0 * 0.8)) : s0;
   return <Text style={[sans(700), { fontSize: size, color: C.ink }]}>{children}</Text>;
 }
-export function P({ children, size = 20, color = C.ink2 }: { children: React.ReactNode; size?: number; color?: string }) {
+export function P({ children, size: s0 = 20, color = C.ink2 }: { children: React.ReactNode; size?: number; color?: string }) {
+  const size = useCompact() ? Math.max(14, Math.round(s0 * 0.85)) : s0;
   return <Text style={[sans(500), { fontSize: size, lineHeight: size * 1.45, color }]}>{children}</Text>;
 }
 
-export function Arabic({ children, size = 44, color = C.paperInk, center = true, style }: { children: React.ReactNode; size?: number; color?: string; center?: boolean; style?: any }) {
+export function Arabic({ children, size: s0 = 44, color = C.paperInk, center = true, style }: { children: React.ReactNode; size?: number; color?: string; center?: boolean; style?: any }) {
+  const size = useFit()(s0);
   return (
     <Text style={[{ fontFamily: AR_FONT, fontSize: size, lineHeight: size * 1.9, color, textAlign: center ? 'center' : 'right', writingDirection: 'rtl' } as any, style]}>
       {children}
@@ -116,7 +130,8 @@ export function Tajweed({ markup, size = 44, colors = true, only }: { markup: st
 }
 
 export function Paper({ children, style }: { children: React.ReactNode; style?: any }) {
-  return <View style={[{ backgroundColor: C.paper, borderRadius: 26, paddingHorizontal: 28, paddingVertical: 22 }, style]}>{children}</View>;
+  const compact = useCompact();
+  return <View style={[{ backgroundColor: C.paper, borderRadius: 22, paddingHorizontal: compact ? 16 : 28, paddingVertical: compact ? 14 : 22 }, style]}>{children}</View>;
 }
 
 export function Bar({ value, color = C.gold, height = 10 }: { value: number; color?: string; height?: number }) {

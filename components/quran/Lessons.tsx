@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { C, Screen, TopBar, Btn, P, H, Arabic, Tajweed, Paper, Card, Pill, Loading, sans } from './ui';
+import { C, Screen, TopBar, Btn, P, H, Arabic, Tajweed, Paper, Card, Pill, Loading, useCompact, sans } from './ui';
 import { tvTile } from '../masjid/useTVFocus';
 import { LETTERS, RULES, syllables, ruleOfClass, EXAMPLE_SURAHS, type Level } from '../../lib/quran/curriculum';
 import { loadSurah } from '../../lib/quran/checks';
@@ -43,14 +43,16 @@ function Letters({ letters }: { letters: string[] }) {
   const [sel, setSel] = useState(0);
   const l = LETTERS.find((x) => x.ch === letters[sel])!;
   const idx = LETTERS.indexOf(l);
+  const compact = useCompact();
+  const tile = compact ? 72 : 120;
   return (
     <>
       <P>Tap a letter to hear it. Say it out loud after it plays.</P>
-      <Paper style={{ flexDirection: 'row', alignItems: 'center', gap: 30 }}>
-        <Arabic size={150} style={{ width: 200 }}>{l.ch}</Arabic>
-        <View style={{ flex: 1, gap: 8 }}>
-          <Text style={[sans(700), { fontSize: 40, color: C.paperInk }]}>{l.name}</Text>
-          <Text style={[sans(500), { fontSize: 22, color: C.paperInk2 }]}>{l.hint}</Text>
+      <Paper style={{ flexDirection: compact ? 'column' : 'row', alignItems: 'center', gap: compact ? 4 : 30 }}>
+        <Arabic size={150} style={{ width: compact ? undefined : 200 }}>{l.ch}</Arabic>
+        <View style={{ flex: compact ? undefined : 1, gap: 8, alignItems: compact ? 'center' : 'flex-start' }}>
+          <Text style={[sans(700), { fontSize: compact ? 28 : 40, color: C.paperInk }]}>{l.name}</Text>
+          <Text style={[sans(500), { fontSize: compact ? 16 : 22, color: C.paperInk2, textAlign: compact ? 'center' : 'left' }]}>{l.hint}</Text>
           <View style={{ flexDirection: 'row', marginTop: 10 }}><Btn big icon="🔊" label="Hear it" onPress={() => playLetter(idx, l.ch)} isDefault /></View>
         </View>
       </Paper>
@@ -58,7 +60,7 @@ function Letters({ letters }: { letters: string[] }) {
         {letters.map((ch, i) => (
           <Pressable key={ch} {...tvTile()} accessibilityRole="button" accessibilityLabel={LETTERS.find((x) => x.ch === ch)!.name}
             onPress={() => { setSel(i); const k = LETTERS.findIndex((x) => x.ch === ch); playLetter(k, ch); }}
-            style={({ focused, hovered }: any) => ({ width: 120, height: 120, borderRadius: 24, backgroundColor: i === sel ? C.goldTint : C.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: i === sel || focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
+            style={({ focused, hovered }: any) => ({ width: tile, height: tile, borderRadius: 20, backgroundColor: i === sel ? C.goldTint : C.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: i === sel || focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
             <Arabic size={64} color={i === sel ? C.goldInk : C.paperInk}>{ch}</Arabic>
           </Pressable>
         ))}
@@ -71,15 +73,16 @@ function Letters({ letters }: { letters: string[] }) {
 function Syllables({ set }: { set: 'harakat' | 'sukun' | 'tanween' | 'madd' }) {
   const all = useMemo(() => syllables(set), [set]);
   const [reveal, setReveal] = useState(false);
+  const compact = useCompact();
   return (
     <>
       <Card><P size={22} color={C.ink}>{SET_INTRO[set]}</P></Card>
       <P>Read each one out loud. {reveal ? '' : 'Then tap "Show sounds" to check yourself.'}</P>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         {all.map((s, i) => (
-          <View key={i} style={{ width: 150, borderRadius: 22, backgroundColor: C.paper, alignItems: 'center', paddingVertical: 8 }}>
+          <View key={i} style={{ width: compact ? 100 : 150, borderRadius: 20, backgroundColor: C.paper, alignItems: 'center', paddingVertical: 8 }}>
             <Arabic size={56}>{s.ar}</Arabic>
-            <Text style={[sans(700), { fontSize: 22, color: reveal ? C.paperInk2 : 'transparent' }]}>{s.en}</Text>
+            <Text style={[sans(700), { fontSize: compact ? 17 : 22, color: reveal ? C.paperInk2 : 'transparent' }]}>{s.en}</Text>
           </View>
         ))}
       </View>
@@ -102,7 +105,7 @@ function Words({ surahs }: { surahs: number[] }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         {words.map((w, i) => (
           <Pressable key={i} {...tvTile()} onPress={() => w.audio && play(w.audio)} accessibilityRole="button" accessibilityLabel={w.translit}
-            style={({ focused, hovered }: any) => ({ minWidth: 170, borderRadius: 22, backgroundColor: C.paper, alignItems: 'center', padding: 12, borderWidth: 4, borderColor: focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
+            style={({ focused, hovered }: any) => ({ minWidth: 120, borderRadius: 20, backgroundColor: C.paper, alignItems: 'center', padding: 12, borderWidth: 4, borderColor: focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
             <Arabic size={48}>{w.text}</Arabic>
             {show ? <Text style={[sans(700), { fontSize: 18, color: C.paperInk }]}>{w.translit}</Text> : null}
             {show ? <Text style={[sans(500), { fontSize: 15, color: C.paperInk2 }]} numberOfLines={1}>{w.meaning}</Text> : null}
@@ -203,7 +206,7 @@ function RuleLesson({ ruleId }: { ruleId: string }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
           {examples.map((w, i) => (
             <Pressable key={i} {...tvTile(i === 0)} onPress={() => w.audio && play(w.audio)} accessibilityRole="button" accessibilityLabel={w.translit}
-              style={({ focused, hovered }: any) => ({ minWidth: 170, borderRadius: 22, backgroundColor: C.paper, alignItems: 'center', padding: 12, borderWidth: 4, borderColor: focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
+              style={({ focused, hovered }: any) => ({ minWidth: 120, borderRadius: 20, backgroundColor: C.paper, alignItems: 'center', padding: 12, borderWidth: 4, borderColor: focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
               <Tajweed markup={w.tajweed} size={52} only={rule.classes} />
               <Text style={[sans(600), { fontSize: 16, color: C.paperInk2 }]}>{w.translit}</Text>
             </Pressable>

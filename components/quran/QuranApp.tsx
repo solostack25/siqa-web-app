@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, Platform } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { C, Screen, TopBar, Btn, P, H, Arabic, Card, Bar, Pill, Loading, useQuranFonts, sans, disp } from './ui';
+import { C, Screen, TopBar, Btn, P, H, Arabic, Card, Bar, Pill, Loading, useQuranFonts, useCompact, sans, disp } from './ui';
 import { Check } from './Check';
 import { Lesson, Reader } from './Lessons';
 import { HifzList, HifzSession, useChapters } from './Hifz';
@@ -66,7 +66,7 @@ export function QuranApp() {
   if (!ready) return <Screen><Loading /></Screen>;
 
   switch (v.name) {
-    case 'home': return <Home s={s} go={push} onBack={stack.length > 1 || device ? back : undefined} />;
+    case 'home': return <Home s={s} go={push} onBack={back} />;
     case 'path': return v.path === 'hifz'
       ? <HifzList onBack={back} onOpen={(n) => push({ name: 'surah', n })} />
       : <PathScreen s={s} path={v.path} onBack={back} go={push} />;
@@ -125,6 +125,7 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
   const ramadan = useMemo(() => inRamadan(), []);
   const str = streak(s);
   const started = anyDone || Object.keys(s.hifz).length > 0 || Object.keys(s.days).length > 0;
+  const compact = useCompact();
 
   const refresherItems = () => {
     const items: string[] = [];
@@ -139,17 +140,15 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-        {onBack ? <Btn label="Back" icon="‹" kind="ghost" onPress={onBack} /> : null}
-        <View style={{ flex: 1 }}>
-          <Text style={[disp(), { fontSize: 44, color: C.ink, letterSpacing: -1 }]}>Learn Quran</Text>
-          <Text style={[sans(500), { fontSize: 20, color: C.ink2 }]}>{started ? 'A little every day. It adds up.' : 'Start from the beginning. Skip anything you already know.'}</Text>
-        </View>
-        <Arabic size={52} color={C.gold} style={{ width: 140 }}>القرآن</Arabic>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 10 : 18 }}>
+        {onBack ? <Btn label="Back" iconOnly={compact} icon="‹" kind="ghost" onPress={onBack} /> : null}
+        <Text style={[disp(), { flex: 1, fontSize: compact ? 28 : 44, color: C.ink, letterSpacing: -1 }]}>Learn Quran</Text>
+        <Arabic size={compact ? 40 : 52} color={C.gold} style={{ width: compact ? 120 : 140 }}>القرآن</Arabic>
       </View>
+      <Text style={[sans(500), { fontSize: compact ? 16 : 20, color: C.ink2, marginTop: compact ? -8 : -12 }]}>{started ? 'A little every day. It adds up.' : 'Start from the beginning. Skip anything you already know.'}</Text>
 
       <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
           <H>Today: {Math.min(todayMin, 999)} of {s.goalMin} min</H>
           <Text style={[sans(700), { fontSize: 20, color: str ? C.goldInk : C.ink2 }]}>{str ? `🔥 ${str} day${str === 1 ? '' : 's'}` : 'Start a streak today'}</Text>
         </View>
@@ -161,7 +160,7 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
         <Card tint={C.goldTint}>
           <H>Welcome back</H>
           <P color={C.ink}>It's been {away} days. Take a 2-minute refresher and Siqa will put you right where you are. Nothing starts over.</P>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
+          <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
             <Btn big label="Start refresher" isDefault onPress={() => {
               update((x) => { x.refresherDoneFor = x.lastActive; });
               const items = refresherItems();
@@ -223,6 +222,7 @@ function PathScreen({ s, path, onBack, go }: { s: State; path: PathId; onBack: (
   const p = PATHS.find((x) => x.id === path)!;
   const levels = levelsOf(path);
   const cur = levels.find((l) => !s.levels[l.id]?.done);
+  const compact = useCompact();
   return (
     <Screen>
       <TopBar title={p.title} onBack={onBack} />
@@ -231,13 +231,15 @@ function PathScreen({ s, path, onBack, go }: { s: State; path: PathId; onBack: (
         const done = !!s.levels[l.id]?.done;
         const isCur = cur?.id === l.id;
         return (
-          <Card key={l.id} tint={done ? C.goodTint : isCur ? C.goldTint : C.panel} style={{ flexDirection: 'row', alignItems: 'center', gap: 20 }}>
-            <View style={{ width: 54, height: 54, borderRadius: 999, backgroundColor: done ? C.good : isCur ? C.gold : C.panel2, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={[sans(700), { fontSize: 22, color: done || isCur ? '#141109' : C.ink2 }]}>{done ? '✓' : i + 1}</Text>
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <H size={24}>{l.title}</H>
-              <Text style={[sans(500), { fontSize: 18, color: C.ink2, fontFamily: l.kind === 'letters' ? undefined : undefined }]} numberOfLines={1}>{l.sub}</Text>
+          <Card key={l.id} tint={done ? C.goodTint : isCur ? C.goldTint : C.panel} style={{ flexDirection: compact ? 'column' : 'row', alignItems: compact ? 'stretch' : 'center', gap: compact ? 12 : 20 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? 12 : 20, flex: compact ? undefined : 1 }}>
+              <View style={{ width: compact ? 40 : 54, height: compact ? 40 : 54, borderRadius: 999, backgroundColor: done ? C.good : isCur ? C.gold : C.panel2, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={[sans(700), { fontSize: compact ? 17 : 22, color: done || isCur ? '#141109' : C.ink2 }]}>{done ? '✓' : i + 1}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <H size={24}>{l.title}</H>
+                <Text style={[sans(500), { fontSize: compact ? 15 : 18, color: C.ink2 }]} numberOfLines={compact ? 2 : 1}>{l.sub}</Text>
+              </View>
             </View>
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Btn kind={isCur ? 'primary' : 'ghost'} label={done ? 'Practice' : isCur ? 'Learn' : 'Open'} onPress={() => go({ name: 'lesson', id: l.id })} isDefault={isCur} />
@@ -296,13 +298,14 @@ function Queue({ v, s, replace, home }: { v: Extract<V, { name: 'queue' }>; s: S
 // ── Read any surah ─────────────────────────────────────────────────────
 function SurahPicker({ onBack, onPick }: { onBack: () => void; onPick: (n: number) => void }) {
   const ch = useChapters();
+  const compact = useCompact();
   return (
     <Screen>
       <TopBar title="Read and listen" onBack={onBack} />
       {!ch ? <Loading /> : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {ch.map((c, i) => (
-            <Card key={c.id} onPress={() => onPick(c.id)} label={c.name} isDefault={i === 0} style={{ width: 250, padding: 18, gap: 4 }}>
+            <Card key={c.id} onPress={() => onPick(c.id)} label={c.name} isDefault={i === 0} style={{ width: compact ? '48%' : 250, padding: 16, gap: 4 }}>
               <Text style={[sans(700), { fontSize: 15, color: C.ink2 }]}>{c.id}</Text>
               <Arabic size={30} color={C.ink}>{c.arabic}</Arabic>
               <Text style={[sans(700), { fontSize: 19, color: C.ink }]}>{c.name}</Text>

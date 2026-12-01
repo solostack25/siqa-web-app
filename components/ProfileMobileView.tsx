@@ -96,6 +96,7 @@ export function ProfileMobileView(p: {
     { label: 'My classes', icon: 'book-outline', go: () => router.push('/my-classes' as any) },
     { label: 'Orders', icon: 'bag-handle-outline', go: () => router.push('/orders' as any) },
     { label: 'Salah Tracker', icon: 'checkmark-done-outline', go: () => router.push('/salah-tracker' as any) },
+    { label: 'Learn Quran', icon: 'library-outline', go: () => router.push('/quran' as any) },
   ];
 
   // Everything you can make on Siqa, in one place (the + at the top).
