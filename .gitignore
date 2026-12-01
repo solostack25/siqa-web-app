@@ -22,3 +22,4 @@ google-service-account.json
 # Siqa Home tablet build outputs
 device/android/build/
 device/android/assets/index.html
+device/android/assets/version.txt
