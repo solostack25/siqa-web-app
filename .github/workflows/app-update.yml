@@ -32,6 +32,12 @@ on:
       message:
         description: Short note shown on expo.dev for this update
         required: false
+      channel:
+        description: "production = App Store/Play builds; preview = test APKs / preview builds"
+        required: false
+        default: production
+        type: choice
+        options: [production, preview]
 
 concurrency:
   group: app-update
@@ -79,7 +85,8 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           MSG_INPUT: ${{ github.event.inputs.message }}
+          CHANNEL: ${{ github.event.inputs.channel || 'production' }}
         run: |
           MSG="$MSG_INPUT"
           if [ -z "$MSG" ]; then MSG=$(git log -1 --pretty=%s); fi
-          npx --yes eas-cli@latest update --channel production --environment production --platform all --message "$MSG" --non-interactive
+          npx --yes eas-cli@latest update --channel "$CHANNEL" --environment "$CHANNEL" --platform all --message "$MSG" --non-interactive

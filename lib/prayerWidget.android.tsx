@@ -10,13 +10,10 @@ import { buildWidgetPayload } from './salahWidgetPayload';
 import { WIDGET_KEY } from '../widgets/widgetTaskHandler';
 import { SalahWidget, parseWidgetData } from '../widgets/SalahWidget';
 
-// Builds from before the widget shipped don't have the native module.
+// Builds from before the widget shipped don't have the native module
+// (requiring it throws there); never crash on them.
 let requestWidgetUpdate: typeof import('react-native-android-widget').requestWidgetUpdate | null = null;
-try {
-  const { NativeModules, TurboModuleRegistry } = require('react-native');
-  const has = !!(TurboModuleRegistry?.get?.('AndroidWidget') || NativeModules?.AndroidWidget);
-  if (has) requestWidgetUpdate = require('react-native-android-widget').requestWidgetUpdate;
-} catch { requestWidgetUpdate = null; }
+try { requestWidgetUpdate = require('react-native-android-widget').requestWidgetUpdate; } catch { requestWidgetUpdate = null; }
 
 let last: string | null = null;
 

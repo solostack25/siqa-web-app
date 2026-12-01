@@ -7,9 +7,28 @@ import { SalahWidget, parseWidgetData } from './SalahWidget';
 
 export const WIDGET_KEY = 'siqa_widget_salah_v1';
 
+// Works out prayer times from the saved location every time it draws, so the
+// widget never depends on the app having pushed data first. Falls back to the
+// last data the app saved if that fails.
+async function freshPayload(): Promise<string | null> {
+  try {
+    const { loadPrayerSettings } = require('../lib/prayer');
+    const { loadSalahLog } = require('../lib/salahLog');
+    const { buildWidgetPayload } = require('../lib/salahWidgetPayload');
+    const s = await loadPrayerSettings();
+    if (!s?.location) return null;
+    await Promise.race([loadSalahLog(), new Promise(r => setTimeout(r, 4000))]);
+    const payload = buildWidgetPayload(s, new Date());
+    await AsyncStorage.setItem(WIDGET_KEY, payload);
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
 async function render(props: WidgetTaskHandlerProps) {
-  const data = parseWidgetData(await AsyncStorage.getItem(WIDGET_KEY));
-  props.renderWidget(<SalahWidget data={data} width={props.widgetInfo.width} height={props.widgetInfo.height} />);
+  const raw = (await freshPayload()) ?? (await AsyncStorage.getItem(WIDGET_KEY));
+  props.renderWidget(<SalahWidget data={parseWidgetData(raw)} width={props.widgetInfo.width} height={props.widgetInfo.height} />);
 }
 
 export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
@@ -27,7 +46,6 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
             // Loaded lazily: the widget may run without the app open.
             const { loadSalahLog, getSalahLog, setSalah } = require('../lib/salahLog');
             const { loadPrayerSettings, parseDayKey, statusIfPrayedNow } = require('../lib/prayer');
-            const { buildWidgetPayload } = require('../lib/salahWidgetPayload');
             await loadSalahLog();
             const s = await loadPrayerSettings();
             const cur = getSalahLog()[d]?.[k];
@@ -37,7 +55,6 @@ export async function widgetTaskHandler(props: WidgetTaskHandlerProps) {
               const now = new Date();
               await setSalah(d, k, { status: statusIfPrayedNow(parseDayKey(d), k, now, s), jamaah: false, prayed_at: now.toISOString() });
             }
-            await AsyncStorage.setItem(WIDGET_KEY, buildWidgetPayload(s, new Date()));
           } catch {}
         }
         await render(props);
