@@ -1,17 +1,17 @@
 // "Continue with Apple / Google" for siqa.us and shop.siqa.us.
 //
-// Web only for now. The iPhone app needs a new build for native Sign in with
-// Apple (and Apple requires Apple whenever Google is offered there), so the
-// native app keeps email sign-in until that build ships.
+// Web: Supabase's OAuth redirect. Phone app: native Sign in with Apple on
+// iOS and an in-app browser session for Google (lib/nativeSocialAuth).
 //
 // New accounts get a profile from the handle_new_user trigger; the first-login
 // touches (name fallback, terms acceptance) happen in finishSocialSignIn.
 
 import { useState } from 'react';
 import { View, Text, Pressable, Platform, ActivityIndicator } from 'react-native';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { supabase } from '../lib/supabase';
+import { nativeSignIn } from '../lib/nativeSocialAuth';
 import { SITE_HOME } from '../lib/site';
 import { setSignupIntent, setReturnTo, type SignupIntent } from '../lib/signupIntent';
 import { Icon } from './Icon';
@@ -19,7 +19,7 @@ import { font, useDS } from '../lib/ds';
 
 type Provider = 'apple' | 'google';
 
-export const SOCIAL_SIGN_IN_ENABLED = Platform.OS === 'web';
+export const SOCIAL_SIGN_IN_ENABLED = true;
 
 function GoogleG({ size = 18 }: { size?: number }) {
   return (
@@ -35,6 +35,7 @@ function GoogleG({ size = 18 }: { size?: number }) {
 export function SocialSignIn({ onError, intent = null, next = null }: { onError?: (message: string) => void; intent?: SignupIntent | null; /** Page to return to afterwards. */ next?: string | null }) {
   const { c, isDark } = useDS();
   const [busy, setBusy] = useState<Provider | null>(null);
+  const pathname = usePathname();
 
   if (!SOCIAL_SIGN_IN_ENABLED) return null;
 
@@ -43,6 +44,19 @@ export function SocialSignIn({ onError, intent = null, next = null }: { onError?
     // Survives the trip to Apple/Google; read back in the root layout on SIGNED_IN.
     setSignupIntent(intent);
     setReturnTo(next);
+    if (Platform.OS !== 'web') {
+      try {
+        const ok = await nativeSignIn(provider);
+        // SIGNED_IN in the root layout handles intent / return page; from the
+        // full sign-in screen with neither, go home like email sign-in does.
+        if (ok && !intent && !next && pathname?.includes('sign-in')) router.replace(SITE_HOME as any);
+      } catch (e: any) {
+        onError?.(e?.message || 'Sign-in failed. Please try again.');
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
     // Come back to the site home on whichever site they started from
     // (www.siqa.us or shop.siqa.us). Both are in Supabase's redirect list.
     const redirectTo = `${window.location.origin}${SITE_HOME}`;

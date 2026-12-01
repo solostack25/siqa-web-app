@@ -23,6 +23,7 @@
         "NSLocationWhenInUseUsageDescription": "Siqa uses your location to show local businesses, organizations and events near you."
       },
       "appleTeamId": "3RL783U8WH",
+      "usesAppleSignIn": true,
       "entitlements": {
         "com.apple.security.application-groups": [
           "group.com.solostack.siqa"
@@ -51,6 +52,7 @@
     "scheme": "siqa",
     "plugins": [
       "expo-router",
+      "expo-apple-authentication",
       "expo-font",
       [
         "@stripe/stripe-react-native",
@@ -71,7 +73,8 @@
           "color": "#0A0F1C"
         }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true
