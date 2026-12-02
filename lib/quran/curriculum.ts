@@ -22,7 +22,7 @@ export const LETTERS: Letter[] = [
   { ch: 'د', name: 'Daal', sound: 'd', hint: '"d" as in door' },
   { ch: 'ذ', name: 'Dhaal', sound: 'dh', hint: '"th" as in this' },
   { ch: 'ر', name: 'Raa', sound: 'r', hint: 'Rolled "r"' },
-  { ch: 'ز', name: 'Zaay', sound: 'z', hint: '"z" as in zoo' },
+  { ch: 'ز', name: 'Zaa', sound: 'z', hint: '"z" as in zoo (also called Zaay)' },
   { ch: 'س', name: 'Seen', sound: 's', hint: '"s" as in sun' },
   { ch: 'ش', name: 'Sheen', sound: 'sh', hint: '"sh" as in ship' },
   { ch: 'ص', name: 'Saad', sound: 'ṣ', hint: 'Heavy "s"' },
