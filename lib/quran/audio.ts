@@ -80,13 +80,25 @@ export function sayArabic(text: string) {
 }
 
 /**
- * Plays a recorded letter if one has been added at /quran/letters/<index>.mp3,
- * otherwise falls back to the device's Arabic voice.
+ * Which letters have a recording, from /quran/letters/index.json (e.g. [1, 2, 5]). Loaded once,
+ * in the background, so a tap can decide right away. Safari only lets a page speak during the
+ * tap itself, so we can't try the file first and fall back to the voice afterwards.
  */
-export async function playLetter(index: number, ch: string) {
-  const file = `quran/letters/${String(index + 1).padStart(2, '0')}.mp3`;
-  // The phone app has no website to be relative to, so it uses the full siqa.us address.
-  const ok = await play(Platform.OS === 'web' ? '/' + file : 'https://www.siqa.us/' + file);
-  if (!ok) return sayArabic(ch);
-  return true;
+const LETTERS_BASE = Platform.OS === 'web' ? '/quran/letters/' : 'https://www.siqa.us/quran/letters/';
+let recorded = new Set<number>();
+(async () => {
+  try {
+    const r = await fetch(LETTERS_BASE + 'index.json', { cache: 'no-cache' });
+    const j = await r.json();
+    if (Array.isArray(j)) recorded = new Set(j.filter((n) => Number.isInteger(n)));
+  } catch { /* no recordings yet */ }
+})();
+
+/** Plays the recorded letter if there is one, otherwise the device's Arabic voice. */
+export function playLetter(index: number, ch: string) {
+  if (recorded.has(index + 1)) {
+    play(LETTERS_BASE + String(index + 1).padStart(2, '0') + '.mp3').then((ok) => { if (!ok) sayArabic(ch); });
+    return true;
+  }
+  return sayArabic(ch);
 }
