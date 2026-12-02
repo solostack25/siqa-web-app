@@ -3,6 +3,16 @@
 
 import { Platform } from 'react-native';
 
+// Play through the iPhone's silent switch, like any audio or Quran app. Without this iOS treats
+// recitations and the letter voice as "ambient" sound and the silent switch mutes them.
+if (Platform.OS === 'web') {
+  try { const n: any = typeof navigator !== 'undefined' ? navigator : null; if (n?.audioSession) n.audioSession.type = 'playback'; } catch {}
+} else {
+  try {
+    require('expo-av').Audio.setAudioModeAsync({ playsInSilentModeIOS: true, allowsRecordingIOS: false, staysActiveInBackground: false, shouldDuckAndroid: true, playThroughEarpieceAndroid: false }).catch(() => {});
+  } catch {}
+}
+
 let el: HTMLAudioElement | null = null;
 type Speaker = { say: (t: string) => void; stop: () => void };
 let nativeSpeaker: Speaker | null = null;
