@@ -10,7 +10,7 @@ import { C, Screen, TopBar, Btn, P, H, Arabic, Card, Bar, Pill, Loading, useQura
 import { Check } from './Check';
 import { SpeechBridge } from './SpeechBridge';
 import { Lesson, Reader } from './Lessons';
-import { HifzList, HifzSession, useChapters } from './Hifz';
+import { HifzList, HifzSession, HifzPicker, useChapters } from './Hifz';
 import { useTVFocus } from '../masjid/useTVFocus';
 import { PATHS, LEVELS, levelsOf, levelById, HIFZ_ORDER, PASS, type PathId, type Level } from '../../lib/quran/curriculum';
 import { buildCheck, hifzCheck } from '../../lib/quran/checks';
@@ -29,6 +29,7 @@ type V =
   | { name: 'check'; id: string; mode: 'testout' | 'final' }
   | { name: 'queue'; kind: 'review' | 'refresher'; items: string[]; idx: number; failed: number }
   | { name: 'hifz' }
+  | { name: 'pickHifz' }
   | { name: 'surah'; n: number }
   | { name: 'know'; n: number }
   | { name: 'read'; n?: number }
@@ -71,7 +72,7 @@ export function QuranApp() {
   switch (v.name) {
     case 'home': return <Home s={s} go={push} onBack={back} />;
     case 'path': return v.path === 'hifz'
-      ? <HifzList onBack={back} onOpen={(n) => push({ name: 'surah', n })} />
+      ? <HifzList onBack={back} onOpen={(n) => push({ name: 'surah', n })} onPick={() => push({ name: 'pickHifz' })} />
       : <PathScreen s={s} path={v.path} onBack={back} go={push} />;
     case 'lesson': {
       const l = levelById(v.id)!;
@@ -96,7 +97,8 @@ export function QuranApp() {
       );
     }
     case 'queue': return <Queue v={v} s={s} replace={replace} home={home} />;
-    case 'hifz': return <HifzList onBack={back} onOpen={(n) => push({ name: 'surah', n })} />;
+    case 'hifz': return <HifzList onBack={back} onOpen={(n) => push({ name: 'surah', n })} onPick={() => push({ name: 'pickHifz' })} />;
+    case 'pickHifz': return <HifzPicker onBack={back} />;
     case 'surah': return <HifzSession key={v.n} n={v.n} onBack={back} onKnowIt={() => replace({ name: 'know', n: v.n })} />;
     case 'know': return (
       <Check key={'know' + v.n} title="Show what you know" intro="Recite each ayah from memory, then check yourself honestly."

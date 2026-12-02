@@ -8,7 +8,7 @@ import { HIFZ_ORDER } from '../../lib/quran/curriculum';
 import { chapters, ayahAudio, type Ayah, type Chapter } from '../../lib/quran/api';
 import { loadSurah } from '../../lib/quran/checks';
 import { play, stop } from '../../lib/quran/audio';
-import { useProgress, setAyahStrength } from '../../lib/quran/progress';
+import { useProgress, setAyahStrength, update } from '../../lib/quran/progress';
 import { toArabicNum } from './Lessons';
 
 let chapterCache: Chapter[] | null = null;
@@ -18,14 +18,14 @@ export function useChapters() {
   return c;
 }
 
-export function HifzList({ onBack, onOpen }: { onBack: () => void; onOpen: (n: number) => void }) {
+export function HifzList({ onBack, onOpen, onPick }: { onBack: () => void; onOpen: (n: number) => void; onPick: () => void }) {
   const { s } = useProgress();
   const ch = useChapters();
   const compact = useCompact();
   if (!ch) return <Screen><TopBar title="Memorize" onBack={onBack} /><Loading /></Screen>;
   const byId = new Map(ch.map((c) => [c.id, c]));
-  const nextUp = HIFZ_ORDER.find((n) => !s.hifz[n]?.done);
-  const rest = ch.map((c) => c.id).filter((n) => !HIFZ_ORDER.includes(n));
+  const mine = s.myHifz ?? [];
+  const nextUp = (mine.length ? mine : HIFZ_ORDER).find((n) => !s.hifz[n]?.done);
   const tiles = (list: number[]) => (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         {list.map((n) => {
@@ -51,12 +51,70 @@ export function HifzList({ onBack, onOpen }: { onBack: () => void; onOpen: (n: n
   return (
     <Screen>
       <TopBar title="Memorize" onBack={onBack} />
-      <P>Start with Al-Fatiha, then the short surahs from An-Nas back. Already know one? Open it and tap "I already know this".</P>
-      <H>Suggested path</H>
-      {tiles(HIFZ_ORDER)}
-      <H>All surahs</H>
-      <P>Any other surah, in mushaf order.</P>
-      {tiles(rest)}
+      {mine.length ? (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <H>My list</H>
+            <Btn kind="ghost" icon="＋" label="Add or remove surahs" onPress={onPick} />
+          </View>
+          <P>Already know one? Open it and tap "I already know this".</P>
+          {tiles(mine)}
+        </>
+      ) : (
+        <>
+          <Card tint={C.goldTint}>
+            <H>Pick what you want to memorize</H>
+            <P color={C.ink}>Choose any surahs and they become your list. Not sure where to start? Use the suggested path: Al-Fatiha, then the short surahs from An-Nas back.</P>
+            <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
+              <Btn label="Choose surahs" onPress={onPick} isDefault />
+              <Btn kind="ghost" label="Use the suggested path" onPress={() => update((x) => { x.myHifz = [...HIFZ_ORDER]; })} />
+            </View>
+          </Card>
+          <H>Suggested path</H>
+          {tiles(HIFZ_ORDER)}
+        </>
+      )}
+    </Screen>
+  );
+}
+
+/** Pick surahs for "My list". Tap to add or remove; the order you add them is the order you learn them. */
+export function HifzPicker({ onBack }: { onBack: () => void }) {
+  const { s } = useProgress();
+  const ch = useChapters();
+  const compact = useCompact();
+  const mine = s.myHifz ?? [];
+  const toggle = (n: number) => update((x) => {
+    const l = x.myHifz ?? [];
+    x.myHifz = l.includes(n) ? l.filter((y) => y !== n) : [...l, n];
+  });
+  if (!ch) return <Screen><TopBar title="Choose surahs" onBack={onBack} /><Loading /></Screen>;
+  return (
+    <Screen>
+      <TopBar title="Choose surahs" onBack={onBack} right={<Btn label={`Done (${mine.length})`} onPress={onBack} />} />
+      <P>Tap a surah to add it to your list, tap again to remove it. You'll learn them in the order you add them.</P>
+      <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
+        <Btn kind="ghost" label="Add Juz 'Amma" onPress={() => update((x) => { const l = x.myHifz ?? []; x.myHifz = [...l, ...HIFZ_ORDER.filter((n) => n >= 78 && !l.includes(n))]; })} />
+        {mine.length ? <Btn kind="quiet" label="Clear my list" onPress={() => update((x) => { x.myHifz = []; })} /> : null}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        {ch.map((c) => {
+          const pos = mine.indexOf(c.id);
+          const on = pos >= 0;
+          return (
+            <Card key={c.id} onPress={() => toggle(c.id)} label={(on ? 'Remove ' : 'Add ') + c.name} tint={on ? C.goldTint : C.panel}
+              style={{ width: compact ? '48%' : 250, padding: compact ? 14 : 18, gap: 4, borderWidth: 3, borderColor: on ? C.gold : 'transparent' }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={[sans(700), { fontSize: 15, color: C.ink2 }]}>{c.id}</Text>
+                <Text style={[sans(700), { fontSize: 16, color: on ? C.goldInk : C.ink2 }]}>{on ? `✓ #${pos + 1}` : '＋'}</Text>
+              </View>
+              <Arabic size={30} color={C.ink}>{c.arabic}</Arabic>
+              <Text style={[sans(700), { fontSize: 18, color: C.ink }]}>{c.name}</Text>
+              <Text style={[sans(500), { fontSize: 14, color: C.ink2 }]}>{c.verses} ayat{s.hifz[c.id]?.done ? ' · memorized ✓' : ''}</Text>
+            </Card>
+          );
+        })}
+      </View>
     </Screen>
   );
 }

@@ -12,6 +12,7 @@ export type State = {
   v: 1;
   levels: Record<string, { done: boolean; best: number; at: string }>;
   hifz: Record<string, { ayat: Record<string, number>; done: boolean; at?: string }>; // ayah number → strength 0..3
+  myHifz: number[];                   // surahs the learner picked to memorize, in their order
   review: Record<string, ReviewItem>; // "lvl:read-3" | "hifz:112"
   days: Record<string, number>;       // dayKey → seconds practiced
   goalMin: number;
@@ -27,7 +28,7 @@ const KEY = 'siqa_quran_progress_v1';
 export const INTERVALS = [1, 3, 7, 14, 30, 60, 120];
 
 const fresh = (): State => ({
-  v: 1, levels: {}, hifz: {}, review: {}, days: {}, goalMin: 5, reciter: 12, repeats: 3, translit: true,
+  v: 1, levels: {}, hifz: {}, myHifz: [], review: {}, days: {}, goalMin: 5, reciter: 12, repeats: 3, translit: true,
   lastActive: null, refresherDoneFor: null,
 });
 
