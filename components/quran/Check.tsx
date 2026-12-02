@@ -65,7 +65,7 @@ export function Check({ title, intro, load, onDone, onBack, passLabel = 'Continu
         <>
           {q.show ? (
             <Paper style={{ alignItems: 'center', paddingVertical: 30 }}>
-              {q.show.tajweed ? <Tajweed markup={q.show.text} size={84} /> : <Arabic size={q.show.text.length <= 3 ? 120 : 84}>{q.show.text}</Arabic>}
+              {q.show.tajweed ? <Tajweed markup={q.show.text} size={84} only={q.show.only} /> : <Arabic size={q.show.text.length <= 3 ? 120 : 84}>{q.show.text}</Arabic>}
             </Paper>
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16 }}>

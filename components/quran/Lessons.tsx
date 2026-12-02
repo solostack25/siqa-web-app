@@ -180,15 +180,24 @@ function RuleLesson({ ruleId }: { ruleId: string }) {
   const rule = RULES.find((r) => r.id === ruleId)!;
   const [examples, setExamples] = useState<Word[] | null>(null);
   const [ayah, setAyah] = useState<Ayah | null>(null);
+  const [ayahUrl, setAyahUrl] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
   useEffect(() => {
-    Promise.all(EXAMPLE_SURAHS.slice(0, 10).map((n) => loadSurah(n).catch(() => [] as Ayah[]))).then((all) => {
+    Promise.all(EXAMPLE_SURAHS.map((n) => loadSurah(n).catch(() => [] as Ayah[]))).then((all) => {
       const ayat = all.flat();
       const has = (w: Word) => Array.from(w.tajweed.matchAll(/<tajweed class=([a-z_\-]+)>/g)).some((m) => ruleOfClass(m[1])?.id === rule.id);
       const seen = new Set<string>();
       setExamples(ayat.flatMap((a) => a.words).filter((w) => has(w) && !seen.has(w.text) && (seen.add(w.text), true)).slice(0, 12));
-      setAyah(ayat.find((a) => a.words.filter(has).length >= 2) ?? ayat.find((a) => a.words.some(has)) ?? null);
+      const a = ayat.find((x) => x.words.filter(has).length >= 2) ?? ayat.find((x) => x.words.some(has)) ?? null;
+      setAyah(a);
+      if (a) ayahAudio(getProgress().reciter, Number(a.key.split(':')[0])).then((m) => setAyahUrl(m[a.key] ?? null), () => {});
     });
   }, [ruleId]);
+  const playAyah = async () => {
+    if (!ayahUrl) return;
+    if (playing) { stop(); setPlaying(false); return; }
+    setPlaying(true); await play(ayahUrl); setPlaying(false);
+  };
   return (
     <>
       <Card>
@@ -202,7 +211,7 @@ function RuleLesson({ ruleId }: { ruleId: string }) {
       </Card>
       <H>Examples from short surahs</H>
       <P>Only this rule is colored. Tap a word to hear it.</P>
-      {!examples ? <Loading /> : (
+      {!examples ? <Loading /> : !examples.length ? <P>No examples found for this rule in the short surahs yet.</P> : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
           {examples.map((w, i) => (
             <Pressable key={i} {...tvTile(i === 0)} onPress={() => w.audio && play(w.audio)} accessibilityRole="button" accessibilityLabel={w.translit}
@@ -216,7 +225,15 @@ function RuleLesson({ ruleId }: { ruleId: string }) {
       {ayah ? (
         <>
           <H>In a full ayah</H>
-          <Paper><Tajweed markup={ayah.tajweed} size={48} only={rule.classes} /></Paper>
+          <Pressable onPress={playAyah} accessibilityRole="button" accessibilityLabel="Play this ayah">
+            <Paper style={{ gap: 6 }}>
+              <Tajweed markup={ayah.tajweed} size={48} only={rule.classes} />
+              <Text style={[sans(600), { fontSize: 15, color: C.paperInk2, textAlign: 'center' }]}>Surah {ayah.key.replace(':', ', ayah ')}</Text>
+            </Paper>
+          </Pressable>
+          <View style={{ flexDirection: 'row' }}>
+            <Btn icon={playing ? '■' : '▶'} label={playing ? 'Stop' : 'Play this ayah'} onPress={playAyah} disabled={!ayahUrl} />
+          </View>
         </>
       ) : null}
     </>

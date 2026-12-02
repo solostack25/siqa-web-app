@@ -61,19 +61,20 @@ export async function buildCheck(level: Level, count = 8, reciter = 12): Promise
 
   // Tajweed: "which rule is the colored part?"
   const target = RULES.find((r) => r.id === level.rule)!;
-  const ayat = (await Promise.all(EXAMPLE_SURAHS.slice(0, 10).map((n) => loadSurah(n).catch(() => [] as Ayah[])))).flat();
+  const ayat = (await Promise.all(EXAMPLE_SURAHS.map((n) => loadSurah(n).catch(() => [] as Ayah[])))).flat();
   const byRule = new Map<string, Word[]>();
   for (const w of ayat.flatMap((a) => a.words)) {
+    // A word can carry several rules; each question colors only the rule it asks about.
     const rules = Array.from(new Set(classesOf(w).map((c) => ruleOfClass(c)?.id).filter(Boolean))) as string[];
-    if (rules.length === 1) { const k = rules[0]; if (!byRule.has(k)) byRule.set(k, []); byRule.get(k)!.push(w); }
+    for (const k of rules) { if (!byRule.has(k)) byRule.set(k, []); byRule.get(k)!.push(w); }
   }
   const pool = RULES.map((r) => ({ label: r.name }));
   const mine = shuffle(byRule.get(target.id) ?? []).slice(0, Math.max(0, count - 2));
   const others = shuffle(RULES.filter((r) => r.id !== target.id && byRule.get(r.id)?.length)).slice(0, count - mine.length)
     .map((r) => ({ r, w: shuffle(byRule.get(r.id)!)[0] }));
   const qs: Question[] = [
-    ...mine.map((w) => mc('Which rule is the colored part?', { label: target.name }, pool, { show: { text: w.tajweed, arabic: true, tajweed: true }, after: { audio: w.audio ?? undefined } })),
-    ...others.map(({ r, w }) => mc('Which rule is the colored part?', { label: r.name }, pool, { show: { text: w.tajweed, arabic: true, tajweed: true }, after: { audio: w.audio ?? undefined } })),
+    ...mine.map((w) => mc('Which rule is the colored part?', { label: target.name }, pool, { show: { text: w.tajweed, arabic: true, tajweed: true, only: target.classes }, after: { audio: w.audio ?? undefined } })),
+    ...others.map(({ r, w }) => mc('Which rule is the colored part?', { label: r.name }, pool, { show: { text: w.tajweed, arabic: true, tajweed: true, only: r.classes }, after: { audio: w.audio ?? undefined } })),
   ];
   return shuffle(qs);
 }

@@ -48,11 +48,33 @@ export async function chapters(): Promise<Chapter[]> {
 
 const stripTags = (s: string) => s.replace(/<sup[^>]*>.*?<\/sup>/g, '').replace(/<[^>]+>/g, '');
 
-/** Splits a verse's tajweed markup into one chunk per word (the end-of-ayah number is dropped). */
-function tajweedWords(markup: string): string[] {
+/**
+ * Splits a verse's tajweed markup into one chunk per word (the end-of-ayah number is dropped).
+ * Some rules (idgham, iqlab, ikhfa) start on one word and finish on the next, so a tag can
+ * contain a space. When that happens the tag is closed at the end of the word and reopened
+ * at the start of the next, so every chunk is valid markup on its own.
+ */
+export function tajweedWords(markup: string): string[] {
   const clean = markup.replace(/<span class=end>[^<]*<\/span>/g, '').trim();
-  // Spaces inside tags ("<tajweed class=…>") aren't word breaks.
-  return clean.replace(/<[^>]+>/g, (t) => t.replace(/ /g, '\u0001')).split(/\s+/).map((w) => w.replace(/\u0001/g, ' '));
+  const words: string[] = [];
+  let cur = '';
+  let open: string | null = null;
+  const re = /<tajweed class=([a-z_\-]+)>|<\/tajweed>|<[^>]*>|\s+|[^<\s]+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(clean))) {
+    const t = m[0];
+    if (m[1]) { open = m[1]; cur += t; }
+    else if (t === '</tajweed>') { open = null; cur += t; }
+    else if (t.startsWith('<')) { /* other markup: drop */ }
+    else if (/^\s+$/.test(t)) {
+      if (open) cur += '</tajweed>';
+      if (cur) words.push(cur);
+      cur = open ? `<tajweed class=${open}>` : '';
+    } else cur += t;
+  }
+  if (cur && cur !== (open ? `<tajweed class=${open}>` : '')) words.push(open ? cur + '</tajweed>' : cur);
+  // A word that is only an empty tag pair can appear when a tag ends right after a space.
+  return words.map((w) => w.replace(/<tajweed class=[a-z_\-]+><\/tajweed>/g, ''));
 }
 
 export async function surah(ch: number): Promise<Ayah[]> {
