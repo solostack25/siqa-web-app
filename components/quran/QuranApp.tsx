@@ -8,6 +8,7 @@ import { View, Text, Platform } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { C, Screen, TopBar, Btn, P, H, Arabic, Card, Bar, Pill, Loading, useQuranFonts, useCompact, sans, disp } from './ui';
 import { Check } from './Check';
+import { SpeechBridge } from './SpeechBridge';
 import { Lesson, Reader } from './Lessons';
 import { HifzList, HifzSession, useChapters } from './Hifz';
 import { useTVFocus } from '../masjid/useTVFocus';
@@ -64,7 +65,9 @@ export function QuranApp() {
   useEffect(() => { if (Platform.OS === 'web' && typeof document !== 'undefined') document.title = 'Learn Quran · Siqa'; }, []);
 
   if (!ready) return <Screen><Loading /></Screen>;
+  return <View style={{ flex: 1 }}>{renderView()}<SpeechBridge /></View>;
 
+  function renderView() {
   switch (v.name) {
     case 'home': return <Home s={s} go={push} onBack={back} />;
     case 'path': return v.path === 'hifz'
@@ -110,6 +113,7 @@ export function QuranApp() {
     case 'settings': return <Settings s={s} onBack={back} />;
   }
   return null;
+  }
 
   function getDone(id: string) { return !!s.levels[id]?.done; }
 }

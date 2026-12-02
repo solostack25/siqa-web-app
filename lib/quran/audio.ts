@@ -4,6 +4,10 @@
 import { Platform } from 'react-native';
 
 let el: HTMLAudioElement | null = null;
+type Speaker = { say: (t: string) => void; stop: () => void };
+let nativeSpeaker: Speaker | null = null;
+/** Set by SpeechBridge (iPhone app): the phone's own Arabic voice through a hidden web view. */
+export function setNativeSpeaker(s: Speaker | null) { nativeSpeaker = s; }
 let nativeSound: any = null;
 let token = 0;
 
@@ -12,7 +16,8 @@ export function stop() {
   try { el?.pause(); } catch {}
   try { nativeSound?.unloadAsync?.(); } catch {}
   nativeSound = null;
-  try { if (typeof window !== 'undefined') window.speechSynthesis?.cancel(); } catch {}
+  try { if (Platform.OS === 'web' && typeof window !== 'undefined') window.speechSynthesis?.cancel(); } catch {}
+  try { nativeSpeaker?.stop(); } catch {}
 }
 
 /** Plays a URL `times` times. Resolves when finished (false if stopped or failed). */
@@ -58,12 +63,18 @@ function once(url: string, rate: number, my: number): Promise<boolean> {
 /** Device voice in Arabic. Used for single letters until recorded letter audio is added. */
 export function sayArabic(text: string) {
   stop();
-  if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.speechSynthesis) return false;
+  if (Platform.OS !== 'web') {
+    if (!nativeSpeaker) return false;
+    nativeSpeaker.say(text);
+    return true;
+  }
+  if (typeof window === 'undefined' || !window.speechSynthesis) return false;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'ar-SA';
   u.rate = 0.7;
+  // Voices can still be loading on the first tap (iPhone Safari); the lang alone picks Arabic.
   const v = window.speechSynthesis.getVoices().find((x) => x.lang?.toLowerCase().startsWith('ar'));
-  if (v) u.voice = v; else return false;
+  if (v) u.voice = v;
   window.speechSynthesis.speak(u);
   return true;
 }
@@ -73,7 +84,9 @@ export function sayArabic(text: string) {
  * otherwise falls back to the device's Arabic voice.
  */
 export async function playLetter(index: number, ch: string) {
-  const ok = await play(`/quran/letters/${String(index + 1).padStart(2, '0')}.mp3`);
+  const file = `quran/letters/${String(index + 1).padStart(2, '0')}.mp3`;
+  // The phone app has no website to be relative to, so it uses the full siqa.us address.
+  const ok = await play(Platform.OS === 'web' ? '/' + file : 'https://www.siqa.us/' + file);
   if (!ok) return sayArabic(ch);
   return true;
 }
