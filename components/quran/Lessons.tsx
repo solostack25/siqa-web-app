@@ -82,8 +82,9 @@ function Syllables({ set }: { set: 'harakat' | 'sukun' | 'tanween' | 'madd' }) {
         {all.map((s, i) => (
           <Pressable key={i} {...tvTile(i === 0)} onPress={() => sayArabic(s.ar)} accessibilityRole="button" accessibilityLabel={s.en}
             style={({ focused, hovered }: any) => ({ width: compact ? 100 : 150, borderRadius: 20, backgroundColor: C.paper, alignItems: 'center', paddingTop: 8, paddingBottom: 10, borderWidth: 4, borderColor: focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
-            <Arabic size={56}>{s.ar}</Arabic>
-            <Text style={[sans(700), { fontSize: compact ? 17 : 22, marginTop: compact ? 10 : 14, color: reveal ? C.paperInk2 : 'transparent' }]}>{s.en}</Text>
+            {/* Tall line so deep tails (ج ع with kasra) never reach the sound label */}
+            <Arabic size={56} style={{ lineHeight: compact ? 112 : 150 }}>{s.ar}</Arabic>
+            <Text style={[sans(700), { fontSize: compact ? 17 : 22, marginTop: compact ? 10 : 12, color: reveal ? C.paperInk2 : 'transparent' }]}>{s.en}</Text>
           </Pressable>
         ))}
       </View>
