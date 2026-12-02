@@ -7,7 +7,7 @@ import { tvTile } from '../masjid/useTVFocus';
 import { LETTERS, RULES, syllables, ruleOfClass, EXAMPLE_SURAHS, type Level } from '../../lib/quran/curriculum';
 import { loadSurah } from '../../lib/quran/checks';
 import { ayahAudio, type Ayah, type Word } from '../../lib/quran/api';
-import { play, playLetter, stop } from '../../lib/quran/audio';
+import { play, playLetter, sayArabic, stop } from '../../lib/quran/audio';
 import { getProgress } from '../../lib/quran/progress';
 
 const SET_INTRO: Record<string, string> = {
@@ -77,16 +77,17 @@ function Syllables({ set }: { set: 'harakat' | 'sukun' | 'tanween' | 'madd' }) {
   return (
     <>
       <Card><P size={22} color={C.ink}>{SET_INTRO[set]}</P></Card>
-      <P>Read each one out loud. {reveal ? '' : 'Then tap "Show sounds" to check yourself.'}</P>
+      <P>{reveal ? 'Read each one out loud. Tap a card to hear it.' : 'Read each one out loud, then tap "Show sounds" to check yourself. Tap a card to hear it.'}</P>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         {all.map((s, i) => (
-          <View key={i} style={{ width: compact ? 100 : 150, borderRadius: 20, backgroundColor: C.paper, alignItems: 'center', paddingVertical: 8 }}>
+          <Pressable key={i} {...tvTile(i === 0)} onPress={() => sayArabic(s.ar)} accessibilityRole="button" accessibilityLabel={s.en}
+            style={({ focused, hovered }: any) => ({ width: compact ? 100 : 150, borderRadius: 20, backgroundColor: C.paper, alignItems: 'center', paddingTop: 8, paddingBottom: 10, borderWidth: 4, borderColor: focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
             <Arabic size={56}>{s.ar}</Arabic>
-            <Text style={[sans(700), { fontSize: compact ? 17 : 22, color: reveal ? C.paperInk2 : 'transparent' }]}>{s.en}</Text>
-          </View>
+            <Text style={[sans(700), { fontSize: compact ? 17 : 22, marginTop: compact ? 10 : 14, color: reveal ? C.paperInk2 : 'transparent' }]}>{s.en}</Text>
+          </Pressable>
         ))}
       </View>
-      <View style={{ flexDirection: 'row' }}><Btn kind="ghost" label={reveal ? 'Hide sounds' : 'Show sounds'} onPress={() => setReveal(!reveal)} isDefault /></View>
+      <View style={{ flexDirection: 'row' }}><Btn kind="ghost" label={reveal ? 'Hide sounds' : 'Show sounds'} onPress={() => setReveal(!reveal)} /></View>
     </>
   );
 }
