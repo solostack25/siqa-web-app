@@ -1,7 +1,7 @@
 // Shared look for Learn Quran: big, calm, high-contrast, one clear action per screen.
 // Built for the Siqa tablet and TV box (touch or remote), works in any browser too.
 
-import React, { useEffect } from 'react';
+import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Text, Pressable, Platform, ScrollView, useWindowDimensions } from 'react-native';
 import { font } from '../../lib/ds';
@@ -34,13 +34,18 @@ export function useCompact() { const { width } = useWindowDimensions(); return w
 /** Scales a tablet-sized number down for phones. */
 export function useFit() { const compact = useCompact(); return (n: number) => (compact ? Math.round(n * 0.74) : n); }
 
+/** The screen's scroll view, so a component can bring something into view (phone app). */
+export const ScrollCtx = createContext<React.RefObject<ScrollView | null> | null>(null);
+export const useScreenScroll = () => useContext(ScrollCtx);
+
 export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
   const compact = useCompact();
+  const ref = useRef<ScrollView>(null);
   const insets = useSafeAreaInsets();
   const inner = <View style={{ width: '100%', maxWidth: 1120, alignSelf: 'center', paddingHorizontal: compact ? 16 : 28, paddingTop: (compact ? 12 : 24) + insets.top, paddingBottom: 60 + insets.bottom, gap: compact ? 16 : 22 }}>{children}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, minHeight: '100%' as any }}>
-      {scroll ? <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView> : inner}
+      {scroll ? <ScrollCtx.Provider value={ref}><ScrollView ref={ref} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>{inner}</ScrollView></ScrollCtx.Provider> : inner}
     </View>
   );
 }

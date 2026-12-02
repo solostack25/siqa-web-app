@@ -116,3 +116,19 @@ export async function ayahAudio(reciter: number, ch: number): Promise<Record<str
   }
   return map;
 }
+
+export type Timing = { key: string; from: number; to: number; words: { pos: number; start: number; end: number }[] };
+/** One audio file for the whole surah, with when each ayah and word is recited (ms). */
+export async function chapterAudio(reciter: number, ch: number): Promise<{ url: string; timings: Timing[] }> {
+  const j = await get(`chapter_recitations/${reciter}/${ch}`, { segments: 'true' });
+  const f = j.audio_file;
+  if (!f?.audio_url || !Array.isArray(f.timestamps)) throw new Error('no timings');
+  return {
+    url: f.audio_url,
+    timings: (f.timestamps as any[]).map((t) => ({
+      key: t.verse_key, from: Number(t.timestamp_from), to: Number(t.timestamp_to),
+      // Some entries are incomplete ([1]); keep only [position, start, end].
+      words: ((t.segments ?? []) as any[]).filter((x) => Array.isArray(x) && x.length >= 3).map((x) => ({ pos: Number(x[0]), start: Number(x[1]), end: Number(x[2]) })),
+    })),
+  };
+}

@@ -1,13 +1,13 @@
 // The lesson for each level. Every lesson ends with the level's check.
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
-import { C, Screen, TopBar, Btn, P, H, Arabic, Tajweed, Paper, Card, Pill, Loading, useCompact, sans } from './ui';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { View, Text, Pressable, Platform } from 'react-native';
+import { C, Screen, TopBar, Btn, P, H, Arabic, Tajweed, Paper, Card, Pill, Loading, useCompact, useScreenScroll, sans } from './ui';
 import { tvTile } from '../masjid/useTVFocus';
 import { LETTERS, RULES, syllables, ruleOfClass, EXAMPLE_SURAHS, type Level } from '../../lib/quran/curriculum';
 import { loadSurah } from '../../lib/quran/checks';
-import { ayahAudio, type Ayah, type Word } from '../../lib/quran/api';
-import { play, playLetter, sayArabic, stop } from '../../lib/quran/audio';
+import { ayahAudio, chapterAudio, type Ayah, type Word, type Timing } from '../../lib/quran/api';
+import { play, playLetter, playTracked, sayArabic, stop } from '../../lib/quran/audio';
 import { getProgress } from '../../lib/quran/progress';
 
 const SET_INTRO: Record<string, string> = {
@@ -118,30 +118,64 @@ function Words({ surahs }: { surahs: number[] }) {
   );
 }
 
-/** Listen and follow: plays each ayah and highlights it. Tap any word to hear it alone. */
+/**
+ * Listen and follow: plays the surah and highlights the ayah and the word being recited,
+ * keeping it on screen. Uses Quran.com's word timings; if they're missing it falls back to
+ * one ayah at a time (ayah highlight only). Tap any word to hear it alone.
+ */
 export function Reader({ surahs, colors = false }: { surahs: number[]; colors?: boolean }) {
   const [n, setN] = useState(surahs[0]);
   const [ayat, setAyat] = useState<Ayah[] | null>(null);
   const [audio, setAudio] = useState<Record<string, string>>({});
+  const [chapter, setChapter] = useState<{ url: string; timings: Timing[] } | null>(null);
   const [cur, setCur] = useState<number | null>(null);
+  const [word, setWord] = useState<number | null>(null);
   const [tajweed, setTajweed] = useState(colors);
   const { reciter, translit } = getProgress();
+  const scroll = useScreenScroll();
+  const boxes = useRef<Record<number, any>>({});
+  const ys = useRef<Record<number, number>>({});
 
   useEffect(() => {
-    setAyat(null); stop(); setCur(null);
+    setAyat(null); stop(); setCur(null); setWord(null); setChapter(null);
     loadSurah(n).then(setAyat, () => setAyat([]));
     ayahAudio(reciter, n).then(setAudio, () => setAudio({}));
+    chapterAudio(reciter, n).then(setChapter, () => setChapter(null));
   }, [n]);
+  useEffect(() => () => stop(), []);
 
-  const playFrom = async (k: number) => {
+  // Keep the ayah being read on screen.
+  useEffect(() => {
+    if (cur === null) return;
+    if (Platform.OS === 'web') { try { boxes.current[cur]?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }); } catch {} }
+    else if (ys.current[cur] != null) scroll?.current?.scrollTo({ y: Math.max(0, ys.current[cur] - 140), animated: true });
+  }, [cur]);
+
+  const follow = async (k: number) => {
     if (!ayat) return;
+    if (chapter && chapter.timings.length) {
+      const idx = new Map(ayat.map((a, i) => [a.key, i]));
+      const t0 = chapter.timings.find((t) => t.key === ayat[k].key)?.from ?? 0;
+      let last = -1;
+      const ok = await playTracked(chapter.url, t0, (ms) => {
+        const t = chapter.timings.find((x) => ms >= x.from && ms < x.to);
+        if (!t) return;
+        const i = idx.get(t.key) ?? null;
+        if (i !== last) { last = i ?? -1; setCur(i); }
+        const w = t.words.find((x) => ms >= x.start && ms < x.end);
+        setWord(w ? w.pos : null);
+      });
+      if (ok || last >= 0) { setCur(null); setWord(null); return; }
+    }
+    // Fallback: one ayah file at a time.
     for (let j = k; j < ayat.length; j++) {
-      setCur(j);
+      setCur(j); setWord(null);
       const u = audio[ayat[j].key];
       if (!u || !(await play(u))) break;
     }
     setCur(null);
   };
+  const stopAll = () => { stop(); setCur(null); setWord(null); };
 
   return (
     <>
@@ -151,29 +185,38 @@ export function Reader({ surahs, colors = false }: { surahs: number[]; colors?: 
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
-        <Btn big icon="▶" label={cur === null ? 'Play and follow' : 'Stop'} onPress={() => (cur === null ? playFrom(0) : (stop(), setCur(null)))} isDefault />
+        <Btn big icon={cur === null ? '▶' : '■'} label={cur === null ? 'Play and follow' : 'Stop'} onPress={() => (cur === null ? follow(0) : stopAll())} isDefault />
         <Btn kind="ghost" label={tajweed ? 'Tajweed colors on' : 'Tajweed colors off'} onPress={() => setTajweed(!tajweed)} />
       </View>
-      {!ayat ? <Loading /> : ayat.map((a, j) => (
-        <Paper key={a.key} style={{ borderWidth: 4, borderColor: cur === j ? C.gold : 'transparent', gap: 6 }}>
-          <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14 }}>
-            {a.words.map((w, k) => (
-              <Pressable key={k} onPress={() => w.audio && play(w.audio)} accessibilityLabel={w.translit} style={{ alignItems: 'center' }}>
-                {tajweed ? <Tajweed markup={w.tajweed} size={46} /> : <Arabic size={46}>{w.text}</Arabic>}
-                {translit ? <Text style={[sans(500), { fontSize: 15, color: C.paperInk2, marginTop: 16 }]}>{w.translit}</Text> : null}
-              </Pressable>
-            ))}
-            <Arabic size={34} color={C.paperInk2}>{'۝' + toArabicNum(a.number)}</Arabic>
+      {!ayat ? <Loading /> : ayat.map((a, j) => {
+        const on = cur === j;
+        return (
+          <View key={a.key} ref={(r) => { boxes.current[j] = r; }} onLayout={(e) => { ys.current[j] = e.nativeEvent.layout.y; }}>
+            <Paper style={{ borderWidth: 4, borderColor: on ? C.gold : 'transparent', backgroundColor: on ? '#fdf0d2' : C.paper, gap: 6 }}>
+              <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', justifyContent: 'center', columnGap: 14 }}>
+                {a.words.map((w, k) => {
+                  const lit = on && word === w.position;
+                  return (
+                    <Pressable key={k} onPress={() => { stopAll(); if (w.audio) play(w.audio); }} accessibilityLabel={w.translit}
+                      style={{ alignItems: 'center', borderRadius: 12, paddingHorizontal: 4, backgroundColor: lit ? C.gold : 'transparent' }}>
+                      {tajweed ? <Tajweed markup={w.tajweed} size={46} /> : <Arabic size={46}>{w.text}</Arabic>}
+                      {translit ? <Text style={[sans(500), { fontSize: 15, color: lit ? C.paperInk : C.paperInk2, marginTop: 16 }]}>{w.translit}</Text> : null}
+                    </Pressable>
+                  );
+                })}
+                <Arabic size={34} color={C.paperInk2}>{'۝' + toArabicNum(a.number)}</Arabic>
+              </View>
+              <Text style={[sans(500), { fontSize: 18, lineHeight: 26, color: C.paperInk2, textAlign: 'center' }]}>{a.translation}</Text>
+              <View style={{ alignItems: 'center' }}>
+                <Pressable {...tvTile()} onPress={() => follow(j)} accessibilityRole="button" accessibilityLabel={`Play from ayah ${a.number}`}
+                  style={({ focused }: any) => ({ paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999, borderWidth: 2, borderColor: focused ? C.gold : '#d9cfb8', outlineStyle: 'none' } as any)}>
+                  <Text style={[sans(700), { fontSize: 16, color: C.paperInk2 }]}>▶ From here</Text>
+                </Pressable>
+              </View>
+            </Paper>
           </View>
-          <Text style={[sans(500), { fontSize: 18, lineHeight: 26, color: C.paperInk2, textAlign: 'center' }]}>{a.translation}</Text>
-          <View style={{ alignItems: 'center' }}>
-            <Pressable {...tvTile()} onPress={() => playFrom(j)} accessibilityRole="button" accessibilityLabel={`Play from ayah ${a.number}`}
-              style={({ focused }: any) => ({ paddingHorizontal: 16, paddingVertical: 6, borderRadius: 999, borderWidth: 2, borderColor: focused ? C.gold : '#d9cfb8', outlineStyle: 'none' } as any)}>
-              <Text style={[sans(700), { fontSize: 16, color: C.paperInk2 }]}>▶ From here</Text>
-            </Pressable>
-          </View>
-        </Paper>
-      ))}
+        );
+      })}
     </>
   );
 }

@@ -21,8 +21,12 @@ export function setNativeSpeaker(s: Speaker | null) { nativeSpeaker = s; }
 let nativeSound: any = null;
 let token = 0;
 
+let tracker: { cancel: () => void } | null = null;
+
 export function stop() {
   token++;
+  try { tracker?.cancel(); } catch {}
+  tracker = null;
   try { el?.pause(); } catch {}
   try { nativeSound?.unloadAsync?.(); } catch {}
   nativeSound = null;
@@ -111,4 +115,45 @@ export function playLetter(index: number, ch: string) {
     return true;
   }
   return sayArabic(ch);
+}
+
+/**
+ * Plays a long file from `fromMs`, reporting the position about 10 times a second so the
+ * screen can follow along. Resolves true when it reaches the end, false if stopped.
+ */
+export function playTracked(url: string, fromMs: number, onTime: (ms: number) => void): Promise<boolean> {
+  stop();
+  const my = token;
+  if (Platform.OS === 'web') {
+    return new Promise((resolve) => {
+      if (!el) el = new Audio();
+      const a = el;
+      let raf = 0;
+      const finish = (ok: boolean) => { cancelAnimationFrame(raf); a.onended = null; a.onerror = null; resolve(ok && my === token); };
+      tracker = { cancel: () => finish(false) };
+      const tick = () => { if (my !== token) return; onTime(a.currentTime * 1000); raf = requestAnimationFrame(tick); };
+      a.onended = () => finish(true);
+      a.onerror = () => finish(false);
+      a.src = url;
+      a.playbackRate = 1;
+      const start = () => { try { a.currentTime = fromMs / 1000; } catch {} };
+      if (fromMs > 0) a.addEventListener('loadedmetadata', start, { once: true });
+      a.play().then(() => { raf = requestAnimationFrame(tick); }).catch(() => finish(false));
+    });
+  }
+  return (async () => {
+    try {
+      const { Audio } = require('expo-av');
+      const { sound } = await Audio.Sound.createAsync({ uri: url }, { shouldPlay: true, positionMillis: fromMs, progressUpdateIntervalMillis: 100 });
+      nativeSound = sound;
+      return await new Promise<boolean>((resolve) => {
+        tracker = { cancel: () => { try { sound.unloadAsync(); } catch {} resolve(false); } };
+        sound.setOnPlaybackStatusUpdate((st: any) => {
+          if (my !== token) { resolve(false); return; }
+          if (st.isLoaded) onTime(st.positionMillis);
+          if (st.didJustFinish) { sound.unloadAsync(); resolve(true); }
+        });
+      });
+    } catch { return false; }
+  })();
 }
