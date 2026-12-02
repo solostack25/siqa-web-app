@@ -25,12 +25,10 @@ export function HifzList({ onBack, onOpen }: { onBack: () => void; onOpen: (n: n
   if (!ch) return <Screen><TopBar title="Memorize" onBack={onBack} /><Loading /></Screen>;
   const byId = new Map(ch.map((c) => [c.id, c]));
   const nextUp = HIFZ_ORDER.find((n) => !s.hifz[n]?.done);
-  return (
-    <Screen>
-      <TopBar title="Memorize" onBack={onBack} />
-      <P>Start with Al-Fatiha, then the short surahs from An-Nas back. Already know one? Open it and tap "I already know this".</P>
+  const rest = ch.map((c) => c.id).filter((n) => !HIFZ_ORDER.includes(n));
+  const tiles = (list: number[]) => (
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-        {HIFZ_ORDER.map((n) => {
+        {list.map((n) => {
           const c = byId.get(n); if (!c) return null;
           const h = s.hifz[n];
           const learned = h ? Object.values(h.ayat).filter((v) => v >= 2).length : 0;
@@ -49,6 +47,16 @@ export function HifzList({ onBack, onOpen }: { onBack: () => void; onOpen: (n: n
           );
         })}
       </View>
+  );
+  return (
+    <Screen>
+      <TopBar title="Memorize" onBack={onBack} />
+      <P>Start with Al-Fatiha, then the short surahs from An-Nas back. Already know one? Open it and tap "I already know this".</P>
+      <H>Suggested path</H>
+      {tiles(HIFZ_ORDER)}
+      <H>All surahs</H>
+      <P>Any other surah, in mushaf order.</P>
+      {tiles(rest)}
     </Screen>
   );
 }

@@ -137,8 +137,9 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
       const done = levelsOf(p).filter((l) => s.levels[l.id]?.done);
       if (done.length) items.push('lvl:' + done[done.length - 1].id);
     }
-    const memorized = HIFZ_ORDER.filter((n) => s.hifz[n]?.done);
-    if (memorized.length) items.push('hifz:' + memorized[memorized.length - 1]);
+    // The most recently memorized surah, whichever one it is.
+    const memorized = Object.entries(s.hifz).filter(([, h]) => h.done).sort((a, b) => (a[1].at ?? '').localeCompare(b[1].at ?? ''));
+    if (memorized.length) items.push('hifz:' + memorized[memorized.length - 1][0]);
     return items;
   };
 
@@ -195,8 +196,8 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18 }}>
         {PATHS.map((p, k) => {
-          const total = p.id === 'hifz' ? HIFZ_ORDER.length : levelsOf(p.id).length;
-          const done = p.id === 'hifz' ? HIFZ_ORDER.filter((n) => s.hifz[n]?.done).length : levelsOf(p.id).filter((l) => s.levels[l.id]?.done).length;
+          const total = p.id === 'hifz' ? 114 : levelsOf(p.id).length;
+          const done = p.id === 'hifz' ? Object.values(s.hifz).filter((h) => h.done).length : levelsOf(p.id).filter((l) => s.levels[l.id]?.done).length;
           const nxt = p.id === 'hifz' ? null : nextLevel(s, p.id);
           return (
             <Card key={p.id} onPress={() => go({ name: 'path', path: p.id })} label={p.title} isDefault={k === 0 && !due.length && !welcomeBack}
