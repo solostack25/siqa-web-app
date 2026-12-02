@@ -158,7 +158,7 @@ export function Reader({ surahs, colors = false }: { surahs: number[]; colors?: 
             {a.words.map((w, k) => (
               <Pressable key={k} onPress={() => w.audio && play(w.audio)} accessibilityLabel={w.translit} style={{ alignItems: 'center' }}>
                 {tajweed ? <Tajweed markup={w.tajweed} size={46} /> : <Arabic size={46}>{w.text}</Arabic>}
-                {translit ? <Text style={[sans(500), { fontSize: 15, color: C.paperInk2, marginTop: -8 }]}>{w.translit}</Text> : null}
+                {translit ? <Text style={[sans(500), { fontSize: 15, color: C.paperInk2, marginTop: 16 }]}>{w.translit}</Text> : null}
               </Pressable>
             ))}
             <Arabic size={34} color={C.paperInk2}>{'۝' + toArabicNum(a.number)}</Arabic>
