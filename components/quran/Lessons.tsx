@@ -61,7 +61,7 @@ function Letters({ letters }: { letters: string[] }) {
           <Pressable key={ch} {...tvTile()} accessibilityRole="button" accessibilityLabel={LETTERS.find((x) => x.ch === ch)!.name}
             onPress={() => { setSel(i); const k = LETTERS.findIndex((x) => x.ch === ch); playLetter(k, ch); }}
             style={({ focused, hovered }: any) => ({ width: tile, height: tile, borderRadius: 20, backgroundColor: i === sel ? C.goldTint : C.paper, alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: i === sel || focused || hovered ? C.gold : 'transparent', outlineStyle: 'none' } as any)}>
-            <Arabic size={64} color={i === sel ? C.goldInk : C.paperInk}>{ch}</Arabic>
+            <Arabic size={64} color={i === sel ? C.goldInk : C.paperInk} style={{ fontSize: Math.round(tile * 0.46), lineHeight: Math.round(tile * 0.9), marginTop: -Math.round(tile * 0.22) }}>{ch}</Arabic>
           </Pressable>
         ))}
       </View>
