@@ -13,6 +13,7 @@ import { Colors } from '../constants/colors';
 import { SearchProvider } from '../contexts/SearchContext';
 import { IS_MARKETPLACE_SITE, IS_DASHBOARD_SITE, isBlockedOnSite, isOffDashboard } from '../lib/site';
 import { ToastHost } from '../components/Toast';
+import { WebUpdateBanner } from '../components/WebUpdateBanner';
 import { SignInSheetHost } from '../components/SignInSheet';
 import { TermsGate } from '../components/TermsGate';
 import { STRIPE_PUBLISHABLE_KEY } from '../lib/stripeKey';
@@ -228,6 +229,7 @@ function AppContent() {
       <TermsGate />
       <ToastHost />
       <SignInSheetHost />
+      <WebUpdateBanner />
     </StripeProvider>
     </View>
   );
