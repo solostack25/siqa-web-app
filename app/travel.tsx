@@ -1,7 +1,8 @@
 // siqa.us/travel — Travel mode: where you're going, and the masjids, halal food and rest stops
 // along the way (with restrooms that Google reviews or Siqa travelers say are clean).
 // The route and places come from /api/travel (Google Maps, key kept on the server).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DesktopShell, useIsDesktopWeb } from '../components/DesktopShell';
@@ -15,6 +16,8 @@ import { supabase } from '../lib/supabase';
 import { HEADER_TOP_PADDING } from '../constants/theme';
 
 const API = Platform.OS === 'web' ? '/api/travel' : 'https://www.siqa.us/api/travel';
+// The last few places you planned a trip to, kept on this device so you can tap one again.
+const RECENT_KEY = 'siqa.travel.recent';
 
 type Kind = 'masjid' | 'halal' | 'rest';
 type Stop = {
@@ -47,12 +50,29 @@ export default function TravelScreen() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
   const [origin, setOrigin] = useState<{ lat: number; lng: number } | null>(null);
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [recent, setRecent] = useState<string[]>([]);
 
-  async function go() {
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session)).catch(() => setSignedIn(false));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, sess) => setSignedIn(!!sess));
+    AsyncStorage.getItem(RECENT_KEY).then((r) => { if (r) setRecent(JSON.parse(r)); }).catch(() => {});
+    return () => sub.subscription.unsubscribe();
+  }, []);
+
+  function remember(place: string) {
+    const next = [place, ...recent.filter((x) => x.toLowerCase() !== place.toLowerCase())].slice(0, 4);
+    setRecent(next);
+    AsyncStorage.setItem(RECENT_KEY, JSON.stringify(next)).catch(() => {});
+  }
+
+  async function go(dest?: string) {
     setErr(''); setNotReady(false);
+    const where = (dest ?? to).trim();
+    if (dest) setTo(dest);
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { askToSignIn('use travel mode'); return; }
-    if (!to.trim()) { setErr('Where are you going?'); return; }
+    if (!where) { setErr('Where are you going?'); return; }
     setBusy(true);
     let start: { lat: number; lng: number } | string | null = from.trim() || null;
     if (!start) {
@@ -64,13 +84,14 @@ export default function TravelScreen() {
       const r = await fetch(API, {
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ from: start, to: to.trim() }),
+        body: JSON.stringify({ from: start, to: where }),
       });
       const d = await r.json().catch(() => ({}));
       if (d.connected === false) { setNotReady(true); return; }
       if (!r.ok) { setErr(d.error || 'Could not plan the trip.'); return; }
       setPlan(d as Plan);
       setFilter('all');
+      remember(where);
     } catch {
       setErr('Could not reach Siqa. Check your connection and try again.');
     } finally { setBusy(false); }
@@ -113,7 +134,7 @@ export default function TravelScreen() {
         contentContainerStyle={{ paddingHorizontal: space[5], paddingTop: isDesktop ? space[8] : Math.max(insets.top, HEADER_TOP_PADDING - 20), paddingBottom: 80 }}>
         <View style={{ maxWidth: 720, width: '100%', alignSelf: 'center', gap: space[5] }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -8 }}>
-            <IconButton icon="chevron-back" label="Back" onPress={() => goBack('/prayer')} />
+            <IconButton icon="chevron-back" label="Back" onPress={() => goBack('/home')} />
           </View>
           <View style={{ gap: space[2] }}>
             <Text style={[isDesktop ? type.display : type.title1, { color: c.ink }]} accessibilityRole="header">Travel mode</Text>
@@ -121,9 +142,21 @@ export default function TravelScreen() {
           </View>
 
           <View style={[{ backgroundColor: c.surface, borderRadius: radius.xl, padding: space[4], gap: space[3] }, shadow('card')]}>
-            <TextField label="Where to?" value={to} onChangeText={setTo} placeholder="City, address or place" returnKeyType="search" onSubmitEditing={go} autoCapitalize="words" />
-            <TextField label="From" value={from} onChangeText={setFrom} placeholder="My location" autoCapitalize="words" />
-            <Button label={busy ? 'Planning…' : 'Plan my trip'} icon="navigate-outline" size="lg" onPress={go} loading={busy} />
+            {signedIn === false ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], backgroundColor: c.goldTint, borderRadius: radius.lg, padding: space[3] }}>
+                <Icon name="person-circle-outline" size={22} color={c.goldInk} />
+                <Text style={[type.subhead, { color: c.ink, flex: 1 }]}>Sign in to plan a trip. It’s free.</Text>
+                <Button label="Sign in" size="sm" onPress={() => askToSignIn('use travel mode')} />
+              </View>
+            ) : null}
+            <TextField label="Where to?" value={to} onChangeText={setTo} placeholder="City, address or place" returnKeyType="search" onSubmitEditing={() => go()} autoCapitalize="words" />
+            {recent.length && !plan ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {recent.map((r) => <Chip key={r} label={r} icon="time-outline" selected={false} onPress={() => go(r)} />)}
+              </View>
+            ) : null}
+            <TextField label="From" value={from} onChangeText={setFrom} placeholder="My location" help="Leave this blank to start from where you are now." returnKeyType="search" onSubmitEditing={() => go()} autoCapitalize="words" />
+            <Button label={busy ? 'Planning…' : 'Plan my trip'} icon="navigate-outline" size="lg" onPress={() => go()} loading={busy} />
             {err ? <Text style={[type.subhead, { color: c.danger }]}>{err}</Text> : null}
             {notReady ? <Text style={[type.subhead, { color: c.ink2 }]}>Travel mode is almost ready. It switches on once Siqa’s maps connection is set up.</Text> : null}
           </View>
