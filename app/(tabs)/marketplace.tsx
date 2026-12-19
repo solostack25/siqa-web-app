@@ -28,6 +28,7 @@ import { addToCart } from '../../lib/cart';
 import { AddedToCartDrawer, type AddedItem } from '../../components/AddedToCartDrawer';
 import { ShopSwitcher } from '../../components/ShopSwitcher';
 import { IS_MARKETPLACE_SITE } from '../../lib/site';
+import { SHOP_COMING_SOON } from '../../lib/shopStatus';
 import { ShopTabsHeader } from '../../components/ShopTabsHeader';
 import { brandStyles, font, radius, type, useDS } from '../../lib/ds';
 import { guardTabSwipe } from '../../components/useTabSwipe';
@@ -111,7 +112,7 @@ export default function MarketplaceScreen() {
   const { registerSearch, unregisterSearch } = useSearchContext();
   useFocusEffect(
     useCallback(() => {
-      if (!isDesktopWeb) return;
+      if (!isDesktopWeb || SHOP_COMING_SOON) return;
       // This page's search filters the already-loaded product list
       // live as you type (see `filtered` below) — a different, real
       // behavior from the top bar's default of navigating to /browse,
@@ -139,6 +140,8 @@ export default function MarketplaceScreen() {
   }
 
   async function load() {
+    // Shop isn't open yet: show the coming soon notice, list nothing.
+    if (SHOP_COMING_SOON) { setProducts([]); setSponsored([]); setLoading(false); return; }
     setLoading(true);
     let q = supabase
       .from('marketplace_products')
@@ -473,6 +476,7 @@ export default function MarketplaceScreen() {
       ) : (
         <ShopTabsHeader active="products" cartCount={cartCount} />
       )}
+      {SHOP_COMING_SOON ? null : (<>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 20, paddingRight: compact ? 8 : 20, paddingTop: 8, gap: 4 }}>
         <View style={{ flex: 1 }}>{searchBox}</View>
         {compact ? (
@@ -487,6 +491,7 @@ export default function MarketplaceScreen() {
         ) : null}
       </View>
       {categoryChips}
+      </>)}
     </View>
   );
 
@@ -508,7 +513,22 @@ export default function MarketplaceScreen() {
           </TouchableOpacity>
         </View>
       </View>
-      <View style={{ marginHorizontal: -20 }}>{categoryChips}</View>
+      {SHOP_COMING_SOON ? null : <View style={{ marginHorizontal: -20 }}>{categoryChips}</View>}
+    </View>
+  );
+
+  const comingSoon = (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, paddingTop: isDesktopWeb ? 48 : 24, paddingBottom: 100 }}>
+      <View style={{ width: '100%', maxWidth: 460, alignItems: 'center', gap: 12, padding: isDesktopWeb ? 40 : 28, borderRadius: radius.lg, backgroundColor: c.bgSunk }}>
+        <View style={{ width: 64, height: 64, borderRadius: radius.pill, backgroundColor: c.brandTint, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
+          <Icon name="bag-handle-outline" size={30} color={c.brand} />
+        </View>
+        <Text style={[type.micro, { color: c.brand, letterSpacing: 0.6, textTransform: 'uppercase' }]}>Coming soon</Text>
+        <Text style={[type.title2, { color: c.ink, textAlign: 'center' }]} accessibilityRole="header">The Siqa Shop is on its way</Text>
+        <Text style={[type.callout, { color: c.ink2, textAlign: 'center' }]}>
+          We're getting the shop ready. Check back soon to browse and buy.
+        </Text>
+      </View>
     </View>
   );
 
@@ -519,7 +539,7 @@ export default function MarketplaceScreen() {
     <View style={styles.container}>
       {isDesktopWeb ? desktopHeader : mobileHeader}
 
-      {loading ? (
+      {SHOP_COMING_SOON ? comingSoon : loading ? (
         <View style={styles.centered}>
           <ActivityIndicator color={C.gold} size="large" />
         </View>

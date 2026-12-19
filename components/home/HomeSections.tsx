@@ -6,6 +6,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { View, Text, Pressable, Image, ScrollView, StyleSheet, Platform } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { supabase } from '../../lib/supabase';
+import { SHOP_COMING_SOON } from '../../lib/shopStatus';
 import { font, radius, space, type, useDS } from '../../lib/ds';
 import { Glyph } from '../Glyph';
 import { ChaiIcon } from '../Siqa';
@@ -191,6 +192,8 @@ export function FromTheShop({ pad = space[4], cardWidth = 160 }: { pad?: number;
   const { c } = useDS();
   const [items, setItems] = useState<ProductRow[]>([]);
   useFocusEffect(useCallback(() => {
+    // Shop isn't open yet: leave the row off Home.
+    if (SHOP_COMING_SOON) return;
     supabase.from('marketplace_products')
       .select('id, title, price_cents, images, marketplace_sellers!marketplace_products_seller_id_fkey!inner(shop_name, approval_status)')
       .eq('status', 'active').eq('marketplace_sellers.approval_status', 'approved')
