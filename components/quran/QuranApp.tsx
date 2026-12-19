@@ -133,6 +133,20 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
   const started = anyDone || Object.keys(s.hifz).length > 0 || Object.keys(s.days).length > 0;
   const compact = useCompact();
 
+  // One clear next step at the top. New: straight into the first lesson of Learn to Read
+  // (no path to choose first). Returning: straight back into the next level of the path
+  // they were on, or their memorizing list.
+  const onPath = (p: PathId) => levelsOf(p).some((l) => s.levels[l.id]?.done);
+  const contPath: PathId | null = onPath('tajweed') && nextLevel(s, 'tajweed') ? 'tajweed'
+    : onPath('read') && nextLevel(s, 'read') ? 'read'
+    : Object.keys(s.hifz).length ? 'hifz'
+    : !started ? 'read' : null;
+  const contLevel = contPath && contPath !== 'hifz' ? nextLevel(s, contPath) : undefined;
+  const startNow = () => {
+    if (contPath === 'hifz') go({ name: 'hifz' });
+    else if (contLevel) go({ name: 'lesson', id: contLevel.id });
+  };
+
   const refresherItems = () => {
     const items: string[] = [];
     for (const p of ['read', 'tajweed'] as PathId[]) {
@@ -154,14 +168,14 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
       </View>
       <Text style={[sans(500), { fontSize: compact ? 16 : 20, color: C.ink2, marginTop: compact ? -8 : -12 }]}>{started ? 'A little every day. It adds up.' : 'Start from the beginning. Skip anything you already know.'}</Text>
 
-      <Card>
+      {started ? <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
           <H>Today: {Math.min(todayMin, 999)} of {s.goalMin} min</H>
           <Text style={[sans(700), { fontSize: 20, color: str ? C.goldInk : C.ink2 }]}>{str ? `🔥 ${str} day${str === 1 ? '' : 's'}` : 'Start a streak today'}</Text>
         </View>
         <Bar value={todayMin / s.goalMin} color={todayMin >= s.goalMin ? C.good : C.gold} height={14} />
         {todayMin >= s.goalMin ? <P color={C.good}>Goal done for today, MashaAllah. Anything more is a bonus.</P> : null}
-      </Card>
+      </Card> : null}
 
       {welcomeBack ? (
         <Card tint={C.goldTint}>
@@ -188,6 +202,17 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
         </Card>
       ) : null}
 
+      {contPath && !welcomeBack ? (
+        <Card tint={C.goldTint}>
+          <Pill label={!started ? 'New here? Start here' : 'Pick up where you left off'} />
+          <H>{!started ? 'Start with the first lesson' : contLevel ? `Continue: ${contLevel.title}` : 'Continue memorizing'}</H>
+          <P color={C.ink}>{!started
+            ? 'Learn to Read, lesson 1: the Arabic letters. A few minutes is enough. Already read Quran? Pick Read Better or Memorize below.'
+            : contLevel ? `${PATHS.find((x) => x.id === contPath)!.title} · ${contLevel.sub}` : 'Your surahs and what to review next.'}</P>
+          <View style={{ flexDirection: 'row' }}><Btn big label={!started ? 'Start lesson 1' : 'Continue'} onPress={startNow} isDefault={!due.length} /></View>
+        </Card>
+      ) : null}
+
       {due.length ? (
         <Card tint={C.panel2} onPress={() => go({ name: 'queue', kind: 'review', items: due.slice(0, 5), idx: 0, failed: 0 })} label="Start review" isDefault={!welcomeBack}>
           <Pill label={`${due.length} to review`} />
@@ -202,7 +227,7 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
           const done = p.id === 'hifz' ? Object.values(s.hifz).filter((h) => h.done).length : levelsOf(p.id).filter((l) => s.levels[l.id]?.done).length;
           const nxt = p.id === 'hifz' ? null : nextLevel(s, p.id);
           return (
-            <Card key={p.id} onPress={() => go({ name: 'path', path: p.id })} label={p.title} isDefault={k === 0 && !due.length && !welcomeBack}
+            <Card key={p.id} onPress={() => go({ name: 'path', path: p.id })} label={p.title} isDefault={k === 0 && !due.length && !welcomeBack && !contPath}
               style={{ flexBasis: 300, flexGrow: 1 }}>
               <Arabic size={34} color={C.gold} center={false}>{p.arabic}</Arabic>
               <H>{p.title}</H>
@@ -216,9 +241,17 @@ function Home({ s, go, onBack }: { s: State; go: (v: V) => void; onBack?: () => 
         })}
       </View>
 
+      <Card onPress={() => go({ name: 'read' })} label="Read and listen to any surah" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <Arabic size={30} color={C.gold} center={false}>التلاوة</Arabic>
+        <View style={{ flex: 1, gap: 2 }}>
+          <H size={22}>Read and listen</H>
+          <P size={17}>Open any surah with recitation. No lessons, just read along.</P>
+        </View>
+        <Text style={[sans(700), { fontSize: 26, color: C.ink2 }]}>›</Text>
+      </Card>
+
       <View style={{ flexDirection: 'row', gap: 14, flexWrap: 'wrap' }}>
-        <Btn big kind="ghost" icon="📖" label="Read and listen to any surah" onPress={() => go({ name: 'read' })} />
-        <Btn big kind="ghost" icon="⚙" label="Settings" onPress={() => go({ name: 'settings' })} />
+        <Btn kind="ghost" icon="⚙" label="Settings" onPress={() => go({ name: 'settings' })} />
       </View>
     </Screen>
   );

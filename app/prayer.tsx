@@ -99,12 +99,12 @@ export default function PrayerScreen() {
             </Pressable>
           </View>
 
-          {/* Qibla compass and Travel mode */}
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <Button label="Qibla" icon="compass-outline" variant="secondary" size="md" grow onPress={() => router.push('/qibla' as any)} />
+          {/* Learn Quran, Travel mode and Qibla (also on Home and in the sidebar) */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+            <Button label="Learn Quran" icon="book-outline" variant="secondary" size="md" grow onPress={() => router.push('/quran' as any)} />
             <Button label="Travel mode" icon="car-outline" variant="secondary" size="md" grow onPress={() => router.push('/travel' as any)} />
+            <Button label="Qibla" icon="compass-outline" variant="secondary" size="md" grow onPress={() => router.push('/qibla' as any)} />
           </View>
-          <Button label="Learn Quran" icon="library-outline" variant="secondary" size="md" onPress={() => router.push('/quran' as any)} />
 
           {!ready ? null : !s.location ? (
             <View style={{ gap: space[3], padding: space[5], borderRadius: radius.xl, backgroundColor: c.surfaceSoft }}>

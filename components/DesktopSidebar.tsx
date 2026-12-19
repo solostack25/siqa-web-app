@@ -9,6 +9,7 @@ import { HomeIcon, DiscoverIcon, ChaiIcon, GemIcon, SeedsIcon, SiqaWordmark } fr
 import { Icon } from './Icon';
 import { IS_MARKETPLACE_SITE, SITE_HOME } from '../lib/site';
 import { brandStyles } from '../lib/ds';
+import { QUICK_TOOLS } from './home/QuickTools';
 
 // Marketplace site sidebar: quick category links (same list as the Shop's filter chips).
 const SHOP_CATEGORIES = ['Home Decor', 'Books & Media', 'Clothing & Accessories', 'Art & Prints', 'Jewelry', 'Digital Downloads', 'Gifts', 'Other'];
@@ -134,6 +135,13 @@ export function DesktopSidebar() {
     ...(!isSeller ? [{ key: 'sell', label: 'Sell on Siqa', path: '/sell', matchPrefixes: ['/sell'], icon: 'storefront-outline' }] : []),
   ];
 
+  // Everyday tools: Prayer times plus Learn Quran, Travel, Qibla and the Salah Tracker,
+  // for everyone (signed in or not). These used to be reachable only from inside Prayer times.
+  const toolItems: YouItem[] = IS_MARKETPLACE_SITE ? [] : [
+    { key: 'prayer', label: 'Prayer times', path: '/prayer', matchPrefixes: ['/prayer'], icon: 'moon-outline' },
+    ...QUICK_TOOLS.map((t) => ({ key: t.key, label: t.label === 'Travel' ? 'Travel mode' : t.label, path: t.path, matchPrefixes: [t.path], icon: t.icon as string })),
+  ];
+
   function isActive(item: { matchPrefixes: string[] }, key: string) {
     if (key === 'home') return pathname === '/home' || pathname.startsWith('/watch') || pathname.startsWith('/channel') || pathname.startsWith('/browse');
     return item.matchPrefixes.some((p) => pathname.startsWith(p));
@@ -142,11 +150,10 @@ export function DesktopSidebar() {
   const styles = makeStyles(C);
   const initial = (profile?.full_name || '?').charAt(0).toUpperCase();
 
-  // The Marketplace sidebar is taller (categories), so its contents scroll.
-  const Inner: any = IS_MARKETPLACE_SITE ? ScrollView : View;
-  const innerProps = IS_MARKETPLACE_SITE
-    ? { style: { flex: 1, marginTop: -20 }, contentContainerStyle: { paddingTop: 20, paddingBottom: 24 }, showsVerticalScrollIndicator: false }
-    : {};
+  // The sidebar scrolls when it's taller than the window (Shop categories, everyday tools).
+  const Inner: any = ScrollView;
+  // Everything scrolls now that the sidebar also lists the everyday tools.
+  const innerProps = { style: { flex: 1, marginTop: -20 }, contentContainerStyle: { paddingTop: 20, paddingBottom: 24 }, showsVerticalScrollIndicator: false };
 
   return (
     <View style={styles.sidebar}>
@@ -217,6 +224,31 @@ export function DesktopSidebar() {
                   onPress={() => router.push({ pathname: '/marketplace', params: { category: cat } } as any)}
                 >
                   <Text style={[styles.catLabel, active && styles.navLabelActive]} numberOfLines={1}>{cat}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </>
+      )}
+
+      {toolItems.length > 0 && (
+        <>
+          <View style={styles.divider} />
+          <Text style={styles.sectionLabel}>EVERYDAY</Text>
+          <View style={styles.navList}>
+            {toolItems.map((item) => {
+              const active = isActive(item, item.key);
+              return (
+                <TouchableOpacity
+                  key={item.key}
+                  style={[styles.navItem, active && styles.navItemActive]}
+                  onPress={() => router.push(item.path as any)}
+                  {...({ dataSet: { hover: 'row' } } as any)}
+                >
+                  <View style={styles.iconWrap}>
+                    <Icon name={item.icon as any} size={17} color={active ? C.accent : C.text3} />
+                  </View>
+                  <Text style={[styles.navLabel, active && styles.navLabelActive]} numberOfLines={1}>{item.label}</Text>
                 </TouchableOpacity>
               );
             })}

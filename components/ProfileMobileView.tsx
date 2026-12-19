@@ -96,7 +96,9 @@ export function ProfileMobileView(p: {
     { label: 'My classes', icon: 'book-outline', go: () => router.push('/my-classes' as any) },
     { label: 'Orders', icon: 'bag-handle-outline', go: () => router.push('/orders' as any) },
     { label: 'Salah Tracker', icon: 'checkmark-done-outline', go: () => router.push('/salah-tracker' as any) },
-    { label: 'Learn Quran', icon: 'library-outline', go: () => router.push('/quran' as any) },
+    { label: 'Learn Quran', icon: 'book-outline', go: () => router.push('/quran' as any) },
+    { label: 'Travel mode', icon: 'car-outline', go: () => router.push('/travel' as any) },
+    { label: 'Qibla', icon: 'compass-outline', go: () => router.push('/qibla' as any) },
   ];
 
   // Everything you can make on Siqa, in one place (the + at the top).
@@ -363,8 +365,9 @@ function makeStyles(C: AppColors) {
     nudgeIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     nudgeTitle: { color: C.text, fontSize: 14, fontWeight: '600' },
     nudgeSub: { color: C.goldDim, fontSize: 12 },
-    tools: { flexDirection: 'row', paddingHorizontal: 14, paddingTop: 20, paddingBottom: 4 },
-    tool: { flex: 1, alignItems: 'center', gap: 8 },
+    // Four to a row, wrapping, so every tool keeps a readable label.
+    tools: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, paddingHorizontal: 14, paddingTop: 20, paddingBottom: 4 },
+    tool: { width: '25%', alignItems: 'center', gap: 8 },
     toolIcon: { width: 58, height: 58, borderRadius: 20, backgroundColor: C.bg2, alignItems: 'center', justifyContent: 'center' },
     toolLabel: { color: C.text, fontSize: 12, fontWeight: '500' },
     tabs: { flexDirection: 'row', marginTop: 18, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
